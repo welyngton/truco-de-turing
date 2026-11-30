@@ -386,7 +386,8 @@ Parte da CenaMesa: respostas a toques e cliques do jogador. Passar o cursor nos 
 | `aoClicarNaCarta(idCarta)` | método | Clique numa carta da mão: escolhe a carta de início, paga o dropout ou monta a seleção. |
 | `cancelarSelecao()` | método | Esc: limpa a seleção e sai do modo de dropout. |
 | `alternarDropout()` | método | Botão Dropout: entra ou sai do modo de escolher o alcance. |
-| `fazerTransfer()` | método | Botão Transfer: troca as quatro cartas iguais da mão. |
+| `fazerTransfer()` | método | Botão Transfer learning (issue #123): nunca troca sozinho. Abre a janela que mostra a quadra (ou cada uma, se houver mais de uma) e só troca a escolhida depois do "Trocar"; cancelar não gasta nada. |
+| `trocarQuadra(valor)` | método | Confirmação do transfer learning: troca só as quatro cartas do valor escolhido, se ele ainda for válido. |
 | `passarAVez()` | método | Botão Passar a vez. |
 | `abrirRegrasDaMesa()` | método | Botão REGRAS da mesa: como jogar, Livro de conceitos e a chave das dicas, numa janela só. |
 | `abrirAjudaDaMesa()` | método | Botão "?" da mesa: ajuda das ações, aberta na última ação explicada no quadro. |
@@ -1070,6 +1071,16 @@ Tela "Sobre", em duas abas (issue #134): "O jogo" (a logo, a versão, a discipli
 | `cartaoDaPessoa(pessoa)` | função | Cartão de uma pessoa da equipe: retrato (foto em moldura ou iniciais), nome, papel e mini currículo, se houver. |
 | `abrirSobre(abaInicial = 'jogo')` | função (exportada) | Abre a tela "Sobre". |
 
+## `src/interface/transfer.js`
+
+Janela de confirmação do transfer learning (issue #123): mostra a quadra (ou cada quadra, se houver mais de uma) em mini-cartas e só troca depois que o jogador escolhe "Trocar". Cancelar, clicar fora ou voltar não gasta o uso do transfer nem a vez.
+
+| Nome | Tipo | Descrição |
+|---|---|---|
+| `miniaturas` | constante | Mini-cartas já desenhadas (endereço da imagem por baralho e carta), para não redesenhar a cada abertura. |
+| `miniaturaDaCarta(carta, baralho)` | função | Endereço da imagem da carta no tamanho da janela, desenhada na primeira vez. Vazio se o desenho falhar. |
+| `perguntarTransfer({ quadras, baralho, aoTrocar })` | função (exportada) | Abre a janela de confirmação do transfer learning. `cartas` são as 4 cartas que seriam trocadas em cada quadra; `aoTrocar` recebe o valor escolhido. |
+
 ## `src/motor/bot.js`
 
 Motor - oponentes artificiais Guloso: escolhe a jogada de melhor ganho imediato (sem olhar adiante). Monte Carlo: simula partidas aleatorias para cada jogada e escolhe a de maior taxa de vitoria. A informacao oculta e sorteada a cada simulacao (determinizacao). Com mais de 2 jogadores, a margem e medida contra o melhor rival.
@@ -1214,7 +1225,8 @@ Uma mão do jogo, vista pela interface do Truco de Turing e jogada pelo motor. E
 | `efeitoDoEmpilhamento(mao, j, neuronio, n)` | função (exportada) | Efeito de empilhar `n` cartas no neurônio, pelo tamanho final da pilha: 2 = tunagem (própria) ou overfit (adversário); 3 = early stop; 4 = stack overflow. |
 | `podeEmpilhar(mao, j, idNeuronio, idsCartas)` | função (exportada) | Diz se o jogador pode empilhar essas cartas da mão nesse neurônio (quem decide é o motor). |
 | `camadasDesfaziveis(mao, j)` | função (exportada) | Quantas camadas ocultas o jogador pode desfazer com dropout. |
-| `valorParaTransfer(mao, j)` | função (exportada) | Valor que o jogador tem quatro vezes na mão (para transfer learning), ou null. |
+| `valoresParaTransfer(mao, j)` | função (exportada) | Valores que o jogador tem quatro ou mais vezes na mão (cada um é uma quadra possível para o transfer learning), na ordem em que aparecem na mão. Vazio se o transfer já foi usado na partida. |
+| `valorParaTransfer(mao, j)` | função (exportada) | Primeiro valor que o jogador tem quatro vezes na mão (para dicas e para habilitar o botão), ou null. |
 | `podePassar(mao, j)` | função (exportada) | Passar a vez: só quem teve a rede interrompida por early stop e ainda tem cartas (atacar não é obrigatório), ou quem não tem nenhuma outra jogada que gaste a vez. |
 | `jogadasLegais(mao, j, opcoes = {})` | função (exportada) | Lista as jogadas legais do jogador, geradas pelo motor. |
 | `idsNoMotor(mao, j, ids)` | função | Ids do motor das cartas da mão do jogador, a partir dos ids da interface. |

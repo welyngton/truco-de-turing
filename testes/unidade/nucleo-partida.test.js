@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FORMAS_DE_INICIO, NOME_EFEITO, novaMao, copiarMao, atualizarVisao, finalizarMao, fronteira, alvosDeAtivacao, alvosDeEmpilhamento,
-  efeitoDoEmpilhamento, podeEmpilhar, camadasDesfaziveis, valorParaTransfer, podePassar, jogadasLegais, aplicarJogada,
+  efeitoDoEmpilhamento, podeEmpilhar, camadasDesfaziveis, valorParaTransfer, valoresParaTransfer, podePassar, jogadasLegais, aplicarJogada,
 } from '../../src/nucleo/partida.js';
 import { TOTAL_CAMADAS, TAMANHO_MAO } from '../../src/nucleo/rede.js';
 import { JOGADORES, maoNova, maoJogada, maoAteOFim, procurarSituacao } from '../apoio/estados.js';
@@ -168,6 +168,18 @@ describe('consultas', () => {
     assert.equal(valorParaTransfer(mao, 0), null);
     darMao(mao, 1, ['7E', '8E', '9E', '2E', '3E']);
     assert.equal(valorParaTransfer(mao, 1), null);
+  });
+  it('valoresParaTransfer: lista cada quadra possível (issue #123), vazia se já usou', () => {
+    const mao = maoNova();
+    darMao(mao, 0, ['7E', '7C', '7P', '7O', 'KE', 'KC', 'KP', 'KO', '2E']);
+    assert.deepEqual(valoresParaTransfer(mao, 0), ['7', 'K']);
+    assert.equal(valorParaTransfer(mao, 0), '7', 'valorParaTransfer continua devolvendo a primeira');
+    darMao(mao, 0, ['7E', '8C', '9P', '2O', '3E']);
+    assert.deepEqual(valoresParaTransfer(mao, 0), [], 'sem quadra');
+    darMao(mao, 0, ['7E', '7C', '7P', '7O', 'KE']);
+    mao.estadoMotor.transferUsed[0] = true;
+    atualizarVisao(mao);
+    assert.deepEqual(valoresParaTransfer(mao, 0), [], 'já usou nesta partida');
   });
   it('podePassar: rede interrompida por early stop com cartas na mão, ou nenhuma outra jogada', () => {
     const mao = maoNova(), j = mao.vez;
