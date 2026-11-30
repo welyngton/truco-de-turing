@@ -532,6 +532,8 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
 .cartao-acao p { font-size: 14.5px; }
 .cartao-acao .em-ml { border-left: 4px solid var(--azul); background: rgba(74, 163, 223, 0.1); padding: 8px 10px; border-radius: 0 8px 8px 0; }
 .cartao-acao h3 { display: flex; align-items: center; gap: 8px; }
+/* nome da ação nas cores do botão dela na mesa (issue #125) */
+.selo-acao { display: inline-block; padding: 1px 12px; border: 1.5px solid #0b0907; border-radius: 8px; font-weight: 700; line-height: 1.45; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 1px 0 rgba(0, 0, 0, 0.3); }
 .cartao-acao .icone-acao { display: inline-flex; width: 34px; height: 34px; flex: none; }
 .cartao-acao .icone-acao svg { width: 100%; height: 100%; }
 

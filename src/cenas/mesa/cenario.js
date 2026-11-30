@@ -7,13 +7,11 @@
 import { FONTES, RESOLUCAO, CORES, TAMANHO_CARTA } from '../../configuracao.js';
 import { nomeCamada } from '../../nucleo/rede.js';
 import { TERRENOS } from '../../nucleo/terrenos.js';
-import { desenharBotao, MARGEM_BOTAO } from '../../arte/botoes.js';
+import { desenharBotao, MARGEM_BOTAO, COR_DO_ROTULO, COR_DO_ROTULO_APAGADO, COR_DA_ACAO } from '../../arte/botoes.js';
 import { Som } from '../../interface/som.js';
 import { texturaDeInspecao } from '../recursos.js';
 import { PAINEL_ESQ, PAINEL_DIR, ESQ, DIR, FOLGA_DE_TOQUE, BARRA_DE_ACOES, MAO_NA_MESA, ORDEM_DA_MAO, BOTOES_DE_ORDEM, colunaX, linhaY, ajustarLinha, geometria, cartaDaMesa, blocosDoPlacar } from './layout.js';
 
-/** Cor do rótulo de cada variante de botão. */
-const COR_ROTULO = { ouro: '#2a1606', vinho: '#fff0e0', pedra: '#f6ecd6' };
 /** Título do painel que mostra a carta ampliada (o nome interno continua `inspecao`) e a largura que ele pode ocupar. */
 export const TITULO_DO_DETALHE = 'DETALHE DA CARTA';
 const LARGURA_DO_TITULO_DO_DETALHE = PAINEL_ESQ.l - 24;
@@ -63,7 +61,8 @@ export const metodosDoCenario = {
    * para que dê para ler a dica sem jogar sem querer. A ação roda ao soltar o toque/clique.
    * `explicar`, quando dado, devolve o texto que aparece no quadro de instruções (painel
    * esquerdo) enquanto o cursor está sobre o botão: o que a ação faria agora, antes de confirmar.
-   * @param {{variante?: 'ouro'|'vinho'|'pedra', tamanho?: number, dica?: string, explicar?: () => string}} [opcoes]
+   * `variante` é uma chave de `PALETAS` (arte/botoes.js): ouro, vinho, pedra ou a cor de uma ação.
+   * @param {{variante?: string, tamanho?: number, dica?: string, explicar?: () => string}} [opcoes]
    */
   criarBotao(x, y, l, a, rotulo, acao, opcoes = {}) {
     const variante = opcoes.variante || 'ouro';
@@ -75,7 +74,7 @@ export const metodosDoCenario = {
     const botao = this.add.container(x, y).setDepth(8);
     const fundo = this.add.image(0, 0, textura('normal')).setDisplaySize(l + MARGEM_BOTAO * 2, a + MARGEM_BOTAO * 2);
     const tamanho = opcoes.tamanho || 14;
-    const texto = this.add.text(0, -0.5, rotulo, { fontFamily: FONTES.titulo, fontStyle: '700', fontSize: tamanho + 'px', color: COR_ROTULO[variante], align: 'center' }).setOrigin(0.5);
+    const texto = this.add.text(0, -0.5, rotulo, { fontFamily: FONTES.titulo, fontStyle: '700', fontSize: tamanho + 'px', color: COR_DO_ROTULO[variante], align: 'center' }).setOrigin(0.5);
     botao.add([fundo, texto]);
     botao.setSize(l, a);
     /* área de toque um pouco maior que o desenho (o dedo cobre mais do que o cursor) */
@@ -124,12 +123,13 @@ export const metodosDoCenario = {
       if (botao.habilitado) { Som.selecionar(); acao(); }
     });
     botao.texto = texto;
+    botao.variante = variante;
     botao.definirRotulo = (s) => { ajustarLinha(texto, s, tamanho, l - 18, 9); return botao; };
     botao.habilitar = (sim) => {
       if (botao.habilitado === sim) return botao;
       botao.habilitado = sim;
       pintar(sim ? 'normal' : 'inativo');
-      texto.setColor(sim ? COR_ROTULO[variante] : variante === 'vinho' ? '#a77a7a' : '#8c7f63');
+      texto.setColor(sim ? COR_DO_ROTULO[variante] : variante === 'vinho' ? COR_DO_ROTULO_APAGADO.vinho : COR_DO_ROTULO_APAGADO.padrao);
       return botao;
     };
     botao.definirRotulo(rotulo);
@@ -281,7 +281,7 @@ export const metodosDoCenario = {
     const rx = PAINEL_DIR.x + 12, rl = PAINEL_DIR.l - 24, rc = PAINEL_DIR.x + PAINEL_DIR.l / 2;
     /* TRUCO! e, ao lado, o "?" com a ajuda das ações (regra, quando acende e o conceito) */
     const lado = DIR.alturaTruco + 4, lt = rl - lado - 6;
-    p.truco = this.criarBotao(rx + lt / 2, DIR.truco, lt, DIR.alturaTruco, 'TRUCO!', () => this.pedirTrucoHumano(), { variante: 'vinho', tamanho: 20, dica: 'truco' });
+    p.truco = this.criarBotao(rx + lt / 2, DIR.truco, lt, DIR.alturaTruco, 'TRUCO!', () => this.pedirTrucoHumano(), { variante: COR_DA_ACAO.truco, tamanho: 20, dica: 'truco' });
     p.botaoAjuda = this.criarBotao(rx + rl - lado / 2, DIR.truco, lado, DIR.alturaTruco, '?', () => this.abrirAjudaDaMesa(), {
       variante: 'pedra', tamanho: 22,
       explicar: () => 'Ajuda das ações: a regra de cada jogada, quando o botão acende e o conceito de redes neurais por trás dela.',
@@ -297,7 +297,7 @@ export const metodosDoCenario = {
     for (const [id, rotulo, linha] of BARRA_DE_ACOES) {
       const y = linha === 0 ? DIR.acoes : DIR.acoes2, i = porLinha[linha]++;
       p.acoes[id] = this.criarBotao(coluna(i), y, bl, DIR.alturaAcao, rotulo, acoes[id], {
-        tamanho: 13, dica: ['dropout', 'transfer', 'passar'].includes(id) ? id : undefined,
+        variante: COR_DA_ACAO[id], tamanho: 13, dica: ['dropout', 'transfer', 'passar'].includes(id) ? id : undefined,
         explicar: () => this.explicarAcao(id),
       });
     }
