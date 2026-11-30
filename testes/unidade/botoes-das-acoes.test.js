@@ -9,7 +9,7 @@ import { instalarNavegadorFalso, pixelsPintados } from '../apoio/ambiente.js';
 import { hexParaRgb, contraste, corNoDegrade, diferencaDeCor, comoVeQuemTem, DALTONISMOS } from '../apoio/cores.js';
 
 instalarNavegadorFalso();
-const { PALETAS, COR_DO_ROTULO, COR_DA_ACAO, paradasDoBotao, desenharBotao, MARGEM_BOTAO } = await import('../../src/arte/botoes.js');
+const { PALETAS, COR_DO_ROTULO, COR_DO_ROTULO_APAGADO, COR_DA_ACAO, paradasDoBotao, desenharBotao, MARGEM_BOTAO } = await import('../../src/arte/botoes.js');
 const { BARRA_DE_ACOES } = await import('../../src/cenas/mesa/layout.js');
 
 const ACOES = BARRA_DE_ACOES.map(([id]) => id);
@@ -30,12 +30,24 @@ describe('paleta dos botões de ação (issue #124)', () => {
     assert.equal(variantes.includes('ouro'), false, 'nenhuma ação fica dourada');
   });
 
-  it('o rótulo passa de 4,5:1 de contraste em toda a altura em que o texto pode ficar', () => {
+  it('o rótulo passa de 4,5:1 de contraste, no estado normal e no foco, em toda a altura em que o texto pode ficar', () => {
     for (const id of ACOES) {
       const v = COR_DA_ACAO[id], rotulo = hexParaRgb(COR_DO_ROTULO[v]);
-      for (const t of [0.28, 0.4, 0.5, 0.6, 0.72]) {
-        const c = contraste(rotulo, corNoDegrade(paradasDoBotao(v), t));
-        assert.ok(c >= 4.5, `${id} (${v}) a ${Math.round(t * 100)}% da altura: contraste ${c.toFixed(2)}`);
+      for (const estado of ['normal', 'foco']) {
+        for (const t of [0.28, 0.4, 0.5, 0.6, 0.72]) {
+          const c = contraste(rotulo, corNoDegrade(paradasDoBotao(v, estado), t));
+          assert.ok(c >= 4.5, `${id} (${v}, ${estado}) a ${Math.round(t * 100)}% da altura: contraste ${c.toFixed(2)}`);
+        }
+      }
+    }
+  });
+
+  it('o botão apagado continua legível (pelo menos 3:1) em cada cor', () => {
+    for (const id of ACOES) {
+      const v = COR_DA_ACAO[id], rotulo = hexParaRgb(COR_DO_ROTULO_APAGADO.padrao);
+      for (const t of [0.28, 0.5, 0.72]) {
+        const c = contraste(rotulo, corNoDegrade(paradasDoBotao(v, 'inativo'), t));
+        assert.ok(c >= 3, `${id} (${v}) apagado a ${Math.round(t * 100)}% da altura: contraste ${c.toFixed(2)}`);
       }
     }
   });

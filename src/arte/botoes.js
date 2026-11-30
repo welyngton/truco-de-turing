@@ -34,16 +34,22 @@ export const PALETAS = {
   orquidea: ['#edc6f1', '#db8de2', '#c74bd2', '#54165a'],
   turquesa: ['#bff8f6', '#7ef1ed', '#35e9e3', '#0b6562'],
   indigo: ['#6d4bd2', '#44279b', '#321d72', '#120a29'],
-  aco: ['#818d9c', '#677383', '#515a67', '#16191d'],
+  aco: ['#848d9a', '#5c6470', '#454b54', '#17191c'],
   areia: ['#e0ddd7', '#b7b1a4', '#938976', '#3f3a31'],
 };
+
+/** Rótulo escuro (para botões claros) e claro (para botões escuros) das variantes de ação. */
+const ROTULO_ESCURO = '#1c1209', ROTULO_CLARO = '#fff7ea';
 
 /** Cor do rótulo de cada variante: escuro nas claras e claro nas escuras (ver `PALETAS`). */
 export const COR_DO_ROTULO = {
   ouro: '#2a1606', vinho: '#fff0e0', pedra: '#f6ecd6',
-  verde: '#1c1209', laranja: '#1c1209', rubi: '#fff7ea', orquidea: '#1c1209',
-  turquesa: '#1c1209', indigo: '#fff7ea', aco: '#fff7ea', areia: '#1c1209',
+  verde: ROTULO_ESCURO, laranja: ROTULO_ESCURO, rubi: ROTULO_CLARO, orquidea: ROTULO_ESCURO,
+  turquesa: ROTULO_ESCURO, indigo: ROTULO_CLARO, aco: ROTULO_CLARO, areia: ROTULO_ESCURO,
 };
+
+/** Cor do rótulo do botão apagado (sem jogada possível): a do truco e a das demais variantes. */
+export const COR_DO_ROTULO_APAGADO = { vinho: '#a77a7a', padrao: '#8c7f63' };
 
 /**
  * Variante de cada ação da mesa (issue #124): uma cor por ação, para o jogador gravar cada função.
@@ -60,9 +66,27 @@ function paradasDaPaleta(V) {
   return [[0, V[0]], [0.12, V[1]], [0.75, V[2]], [1, V[3]]];
 }
 
-/** Paradas do degradê do botão de uma variante (a mesma que `desenharBotao` pinta no estado normal). */
-export function paradasDoBotao(variante) {
-  return paradasDaPaleta(PALETAS[variante] || PALETAS.ouro);
+/** Paradas do degradê do botão de uma variante num estado (as mesmas que `desenharBotao` pinta). */
+export function paradasDoBotao(variante, estado = 'normal') {
+  return paradasDaPaleta(paletaDoEstado(PALETAS[variante] ? variante : 'ouro', estado));
+}
+
+/** Quanto a paleta clareia no estado de foco (cursor em cima): pouco nos botões de rótulo claro, para ele não perder contraste. */
+function luzDoFoco(variante) {
+  return COR_DO_ROTULO[variante] === ROTULO_CLARO ? 0.06 : 0.18;
+}
+
+/**
+ * Os quatro tons de um botão num estado: a paleta da variante; clareada no foco; e, apagado, um
+ * marrom escuro igual para todas as cores (o do truco é avermelhado).
+ * @param {keyof typeof PALETAS} variante
+ * @param {'normal'|'foco'|'inativo'} estado
+ */
+export function paletaDoEstado(variante, estado) {
+  let V = PALETAS[variante] || [];
+  if (estado === 'inativo') V = variante === 'vinho' ? ['#5a2a30', '#3e1a1f', '#2c1015', '#160709'] : ['#4a4232', '#342e22', '#262118', '#120f0a'];
+  if (estado === 'foco') V = V.map(function (c) { return tonalizar(c, luzDoFoco(variante)); });
+  return V;
 }
 
 /**
@@ -73,9 +97,7 @@ export function paradasDoBotao(variante) {
 export function desenharBotao(w, h, S, variante, estado) {
   let pad = MARGEM_BOTAO, o = criarTela(w + pad * 2, h + pad * 2, S || 1), ctx = o.ctx;
   let x = pad, y = pad - 1, r = Math.min(10, h / 3.2);
-  let V = PALETAS[variante] || [];
-  if (estado === 'inativo') V = variante === 'vinho' ? ['#5a2a30', '#3e1a1f', '#2c1015', '#160709'] : ['#4a4232', '#342e22', '#262118', '#120f0a'];
-  if (estado === 'foco') V = V.map(function (c) { return tonalizar(c, 0.18); });
+  let V = paletaDoEstado(variante, estado);
   sombraSuave(ctx, 5, 2.5, estado === 'inativo' ? 0.35 : 0.6);
   ctx.fillStyle = '#0b0907'; caminhoArredondado(ctx, x, y + 1.5, w, h, r); ctx.fill();
   semSombra(ctx);
