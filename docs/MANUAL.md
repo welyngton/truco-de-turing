@@ -290,12 +290,15 @@ cliques durante animações) e `this.encerrada`.
   ficam só dentro da janela MENU da mesa. Os dois lugares leem `progresso.mudo` e `progresso.musica`,
   chamam `alternarSom` e `alternarMusica`, e a `Aplicacao` avisa quem se registrou com `aoMudarAudio`,
   então ficam sempre em acordo.
-- **Ordem da mão** (`ordenarMao` em `nucleo/cartas.js`; botões em `criarBotoesDeOrdem`, `cenario.js`): os
-  botões **Tamanho** e **Naipe**, à esquerda da mão, só mudam a ordem de exibição (`cartasNaOrdemDaMao`
-  em `desenho.js`); a mão do estado do jogo não é tocada. Tamanho usa a ordem natural (Ás, 2 a 10, Valete,
-  Dama, Rei) com desempate por naipe (espadas, copas, paus, ouros); Naipe usa a ordem dos naipes com
-  desempate por tamanho. O segundo clique inverte a direção (▲ crescente, ▼ decrescente). Como a ordem é
-  refeita a cada desenho, ela continua depois de jogar, comprar e do transfer learning.
+- **Ordem da mão** (`ordenarMao` em `nucleo/cartas.js`; botão em `criarBotaoDeOrdem`, `cenario.js`): um
+  botão só, de ícone (letras A e K, setas para cima e para baixo, copa e espada; arte em
+  `desenharIconeDeOrdem`, `arte/botoes.js`), à esquerda da mão. Ele só muda a ordem de exibição
+  (`cartasNaOrdemDaMao` em `desenho.js`); a mão do estado do jogo não é tocada. O primeiro toque ordena
+  por tamanho; cada toque seguinte alterna entre tamanho e naipe, e o ícone acende o grupo ativo (letras
+  ou naipes). Tamanho usa a ordem natural (Ás, 2 a 10, Valete, Dama, Rei) com desempate por naipe
+  (espadas, copas, paus, ouros); Naipe usa a ordem dos naipes com desempate por tamanho. A direção é
+  sempre crescente (`ordenarMao` ainda aceita `desc`). Como a ordem é refeita a cada desenho, ela
+  continua depois de jogar, comprar e do transfer learning.
 - **Limites do baralho** (`LIMITES_DO_BARALHO` e `normalizarConfiguracao` em `nucleo/partida.js`): o
   Yin-yang só joga com 1 baralho e a arquitetura curta (faltam cartas distintas para mais). `novaMao`
   aplica isso em toda partida (local, sala online, tutorial); as opções salvas do menu não mudam. A

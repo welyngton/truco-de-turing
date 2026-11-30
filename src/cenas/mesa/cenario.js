@@ -7,10 +7,10 @@
 import { FONTES, RESOLUCAO, CORES, TAMANHO_CARTA } from '../../configuracao.js';
 import { nomeCamada } from '../../nucleo/rede.js';
 import { TERRENOS } from '../../nucleo/terrenos.js';
-import { desenharBotao, MARGEM_BOTAO } from '../../arte/botoes.js';
+import { desenharBotao, desenharIconeDeOrdem, MARGEM_BOTAO } from '../../arte/botoes.js';
 import { Som } from '../../interface/som.js';
 import { texturaDeInspecao } from '../recursos.js';
-import { PAINEL_ESQ, PAINEL_DIR, ESQ, DIR, FOLGA_DE_TOQUE, BARRA_DE_ACOES, MAO_NA_MESA, ORDEM_DA_MAO, BOTOES_DE_ORDEM, colunaX, linhaY, ajustarLinha, geometria, cartaDaMesa, blocosDoPlacar } from './layout.js';
+import { PAINEL_ESQ, PAINEL_DIR, ESQ, DIR, FOLGA_DE_TOQUE, BARRA_DE_ACOES, MAO_NA_MESA, ORDEM_DA_MAO, colunaX, linhaY, ajustarLinha, geometria, cartaDaMesa, blocosDoPlacar } from './layout.js';
 
 /** Cor do rótulo de cada variante de botão. */
 const COR_ROTULO = { ouro: '#2a1606', vinho: '#fff0e0', pedra: '#f6ecd6' };
@@ -304,48 +304,51 @@ export const metodosDoCenario = {
     p.botaoDropout = p.acoes.dropout;
     p.botaoTransfer = p.acoes.transfer;
     p.botaoPassar = p.acoes.passar;
-    this.criarBotoesDeOrdem(p);
+    this.criarBotaoDeOrdem(p);
   },
 
   /**
-   * Botões "Tamanho" e "Naipe" à esquerda da mão (issue #127). Só mudam a ordem em que as cartas
-   * aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada.
+   * Botão único de ordem, à esquerda da mão (issues #127 e #162): o ícone traz as letras A e K, as
+   * setas e dois naipes. Cada toque alterna entre ordenar por tamanho e por naipe. Só muda a ordem em
+   * que as cartas aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada.
    */
-  criarBotoesDeOrdem(p) {
-    const o = ORDEM_DA_MAO, pedra = { variante: 'pedra', tamanho: 12, folga: o.folga };
+  criarBotaoDeOrdem(p) {
+    const o = ORDEM_DA_MAO;
     this.ordemDaMao = null;
-    p.ordem = {};
-    BOTOES_DE_ORDEM.forEach(([criterio, rotulo], i) => {
-      p.ordem[criterio] = this.criarBotao(o.x, o.ys[i], o.l, o.a, rotulo, () => this.ordenarMinhaMao(criterio), pedra);
-    });
-    p.destaqueDaOrdem = this.add.graphics().setDepth(9);
-    p.legendaDaOrdem = this.criarTexto(o.x, o.ys[0] - o.a / 2 - 10, 'ORDENAR', { fontFamily: FONTES.titulo, fontStyle: '700', fontSize: '10px', color: '#e8d6a8', letterSpacing: 1 }).setOrigin(0.5);
-    p.botaoTamanho = p.ordem.tamanho;
-    p.botaoNaipe = p.ordem.naipe;
+    const botao = this.criarBotao(o.x, o.y, o.l, o.a, '', () => this.ordenarMinhaMao(), { variante: 'pedra', folga: o.folga, explicar: () => this.textoDaOrdem() });
+    const textura = (estado) => {
+      const chave = 'icone-ordem:' + o.l + 'x' + o.a + ':' + estado;
+      if (!this.textures.exists(chave)) this.textures.addCanvas(chave, desenharIconeDeOrdem(o.l, o.a, Math.min(RESOLUCAO, 2.5), estado));
+      return chave;
+    };
+    p.iconeDaOrdem = this.add.image(0, -0.5, textura('neutro')).setDisplaySize(o.l, o.a);
+    botao.add(p.iconeDaOrdem);
+    p.texturaDaOrdem = textura;
+    p.ordem = botao;
+    p.botaoOrdem = botao;
   },
 
-  /** Clique num botão de ordem: escolhe o critério (crescente) ou, se já era o ativo, inverte a direção. */
-  ordenarMinhaMao(criterio) {
+  /** O que o botão de ordem mostra no quadro de instruções: a ordem de agora e o que o próximo toque faz. */
+  textoDaOrdem() {
+    const criterio = this.ordemDaMao && this.ordemDaMao.criterio;
+    if (criterio === 'tamanho') return 'Mão ordenada por tamanho (do Ás ao Rei). Toque para ordenar por naipe.';
+    if (criterio === 'naipe') return 'Mão ordenada por naipe. Toque para ordenar por tamanho.';
+    return 'Ordenar a mão: toque para ordenar por tamanho (do Ás ao Rei); toque de novo para ordenar por naipe.';
+  },
+
+  /** Toque no botão de ordem: a primeira vez ordena por tamanho; depois alterna entre tamanho e naipe. */
+  ordenarMinhaMao() {
     const atual = this.ordemDaMao;
-    this.ordemDaMao = atual && atual.criterio === criterio ? { criterio, direcao: atual.direcao === 'asc' ? 'desc' : 'asc' } : { criterio, direcao: 'asc' };
+    this.ordemDaMao = { criterio: atual && atual.criterio === 'tamanho' ? 'naipe' : 'tamanho', direcao: 'asc' };
+    if (this.dicaDoCursor) { this.dicaDoCursor = this.textoDaOrdem(); this.mostrarDica(this.dicaDoCursor); }
     this.desenharMaos();
   },
 
-  /** Seta e destaque do critério ativo; os botões somem quando a mão não está à mostra. */
-  atualizarBotoesDeOrdem() {
-    const p = this.painel, o = ORDEM_DA_MAO, ordem = this.ordemDaMao, visivel = this.quemVe >= 0;
-    p.destaqueDaOrdem.clear();
-    p.legendaDaOrdem.setVisible(visivel);
-    BOTOES_DE_ORDEM.forEach(([criterio, rotulo], i) => {
-      const botao = p.ordem[criterio], ativo = visivel && ordem && ordem.criterio === criterio;
-      botao.setVisible(visivel);
-      /* setas ▲▼ juntas enquanto o critério não está em uso; ▲ crescente e ▼ decrescente quando está */
-      botao.definirRotulo(rotulo + ' ' + (ativo ? (ordem.direcao === 'asc' ? '\u25B2' : '\u25BC') : '\u25B2\u25BC'));
-      if (ativo) {
-        p.destaqueDaOrdem.lineStyle(3, 0xf6dc8f, 1);
-        p.destaqueDaOrdem.strokeRoundedRect(o.x - o.l / 2 - 2, o.ys[i] - o.a / 2 - 2, o.l + 4, o.a + 4, 8);
-      }
-    });
+  /** Ícone do critério ativo; o botão some quando a mão não está à mostra. */
+  atualizarBotaoDeOrdem() {
+    const p = this.painel, ordem = this.ordemDaMao;
+    p.ordem.setVisible(this.quemVe >= 0);
+    p.iconeDaOrdem.setTexture(p.texturaDaOrdem(ordem ? ordem.criterio : 'neutro'));
   },
 
   /**

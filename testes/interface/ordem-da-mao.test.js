@@ -1,8 +1,8 @@
 /**
- * @file Testes de interface dos botões "Tamanho" e "Naipe" da mão (issue #127): ordenam só a
- * exibição, o segundo clique inverte, a seta e o destaque mostram o estado, a seleção e a ordem
- * sobrevivem a jogadas e ao transfer, e os botões não cobrem cartas nem ações em 640x360, 844x390
- * e 1280x800.
+ * @file Testes de interface do botão único de ordem da mão (issues #127 e #162): cada toque
+ * alterna entre tamanho e naipe e ordena só a exibição, o ícone mostra o critério ativo, a seleção
+ * e a ordem sobrevivem a jogadas e ao transfer, e o botão não cobre cartas nem ações em 640x360,
+ * 844x390 e 1280x800.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,27 +22,28 @@ const iniciar = async (pagina) => {
   await esperarCena(pagina, 'return cena.mao.fase === "jogo" && cena.ehVezDoHumano()');
 };
 
-describe('botões de ordem da mão', () => {
-  it('Tamanho e Naipe ordenam a tela, o segundo clique inverte, e a mão do jogo não muda', async () => {
+const icone = (pagina) => naCena(pagina, 'return cena.painel.iconeDaOrdem.texture.key');
+
+describe('botão de ordem da mão', () => {
+  it('há um botão só; cada toque alterna tamanho e naipe e a mão do jogo não muda', async () => {
     const jogo = await abrirJogo(servidor.url, { consulta: '?res=1' });
     const { pagina } = jogo;
     try {
       await iniciar(pagina);
-      await naCena(pagina, 'M.darMao(cena.mao, 0, ["KO", "AE", "7C", "10P", "7E"]); cena.redesenhar();');
+      assert.equal(await naCena(pagina, 'return [cena.painel.botaoTamanho, cena.painel.botaoNaipe, cena.painel.legendaDaOrdem].every((x) => x === undefined)'), true, 'os botões Tamanho e Naipe e a legenda saíram');
+      await naCena(pagina, 'M.darMao(cena.mao, 0, ["3C", "AE", "KC", "2E", "9P"]); cena.redesenhar();');
       const original = await naMao(pagina);
-      await apertar(pagina, 'botaoTamanho');
-      assert.deepEqual(await naTela(pagina), ['AE', '7E', '7C', '10P', 'KO']);
-      assert.match(await naCena(pagina, 'return cena.painel.botaoTamanho.texto.text'), /Tamanho ▲/);
-      await apertar(pagina, 'botaoTamanho');
-      assert.deepEqual(await naTela(pagina), ['KO', '10P', '7C', '7E', 'AE']);
-      assert.match(await naCena(pagina, 'return cena.painel.botaoTamanho.texto.text'), /Tamanho ▼/);
-      await apertar(pagina, 'botaoNaipe');
-      assert.deepEqual(await naTela(pagina), ['AE', '7E', '7C', '10P', 'KO']);
-      assert.equal(await naCena(pagina, 'return cena.painel.botaoTamanho.texto.text'), 'Tamanho ▲▼', 'o critério antigo volta às duas setas');
-      assert.match(await naCena(pagina, 'return cena.painel.botaoNaipe.texto.text'), /Naipe ▲/);
-      await apertar(pagina, 'botaoNaipe');
-      assert.deepEqual(await naTela(pagina), ['KO', '10P', '7C', '7E', 'AE']);
+      assert.match(await icone(pagina), /:neutro$/, 'sem ordem escolhida, o ícone fica neutro');
+      await apertar(pagina, 'botaoOrdem');
+      assert.deepEqual(await naTela(pagina), ['AE', '2E', '3C', '9P', 'KC'], 'o primeiro toque ordena por tamanho');
+      assert.match(await icone(pagina), /:tamanho$/);
+      await apertar(pagina, 'botaoOrdem');
+      assert.deepEqual(await naTela(pagina), ['AE', '2E', '3C', 'KC', '9P'], 'o segundo toque ordena por naipe');
+      assert.match(await icone(pagina), /:naipe$/);
+      await apertar(pagina, 'botaoOrdem');
+      assert.deepEqual(await naTela(pagina), ['AE', '2E', '3C', '9P', 'KC'], 'o terceiro volta ao tamanho');
       assert.deepEqual(await naMao(pagina), original, 'a mão do estado do jogo continua na ordem original');
+      assert.match(await naCena(pagina, 'return cena.textoDaOrdem()'), /tamanho.*naipe/i, 'o quadro de instruções diz o que o próximo toque faz');
       assert.deepEqual(jogo.erros, []);
     } finally { await jogo.fechar(); }
   });
@@ -53,7 +54,7 @@ describe('botões de ordem da mão', () => {
     try {
       await iniciar(pagina);
       await naCena(pagina, 'M.darMao(cena.mao, 0, ["9O", "3E", "9E", "9C", "9P", "5C"]); cena.redesenhar();');
-      await apertar(pagina, 'botaoTamanho');
+      await apertar(pagina, 'botaoOrdem');
       const selecionadas = () => naCena(pagina, 'return cena.selecao.map((id) => id.split("#")[0])');
       await naCena(pagina, 'cena.aoClicarNaCarta(cena.mao.jogadores[0].mao.find((c) => c.id.startsWith("5C")).id);');
       assert.deepEqual(await selecionadas(), ['5C']);
@@ -79,21 +80,21 @@ describe('botões de ordem da mão', () => {
       await iniciar(pagina);
       /* mão cheia de cartas: o pior caso para a mão encostar nos botões */
       await naCena(pagina, 'M.darMao(cena.mao, 0, ["AE", "2C", "3P", "4O", "5E", "6C", "7P", "8O", "9E", "10C"]); cena.redesenhar();');
-      await apertar(pagina, 'botaoNaipe');
+      await apertar(pagina, 'botaoOrdem');
       for (const tela of TELAS) {
         await pagina.setViewportSize(tela);
         await pagina.waitForTimeout(250);
         const r = await naCena(pagina, `
           const caixa = (o) => { const b = o.getBounds(); return { x0: b.x, y0: b.y, x1: b.right, y1: b.bottom }; };
           const encosta = (a, b) => !(a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0);
-          const botoes = ['botaoTamanho', 'botaoNaipe'].map((n) => cena.painel[n]);
+          const botoes = [cena.painel.botaoOrdem];
           const outros = [...cena.cartasDaMao, ...Object.values(cena.painel.acoes), cena.painel.truco, cena.painel.botaoRegras, cena.painel.botaoMenu].filter(Boolean);
           const cobre = botoes.some((b) => outros.some((o) => encosta(caixa(b), caixa(o))));
-          const dentro = botoes.every((b) => { const t = b.texto.getBounds(), c = caixa(b); return t.width <= c.x1 - c.x0 && t.height <= c.y1 - c.y0; });
+          const dentro = botoes.every((b) => { const t = cena.painel.iconeDaOrdem.getBounds(), c = caixa(b); return t.width <= c.x1 - c.x0 + 0.5 && t.height <= c.y1 - c.y0 + 0.5; });
           const escala = cena.scale.displaySize.width / cena.scale.gameSize.width;
           return { cobre, dentro, toque: botoes.map((b) => Math.round((b.input.hitArea.height) * escala)) };`);
         assert.equal(r.cobre, false, `${tela.width}x${tela.height}: os botões cobrem cartas ou ações`);
-        assert.equal(r.dentro, true, `${tela.width}x${tela.height}: o rótulo passa do botão`);
+        assert.equal(r.dentro, true, `${tela.width}x${tela.height}: o ícone passa do botão`);
         await capturar(pagina, `43-ordem-da-mao-${tela.width}x${tela.height}`);
       }
       assert.deepEqual(jogo.erros, []);
