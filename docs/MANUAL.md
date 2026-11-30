@@ -96,7 +96,7 @@ src/
     cartasDeTerreno.js        cartas de terreno (inspeção)
     mesas.js                  fundo da mesa de cada terreno
     avatares.js               retratos dos oponentes e dos jogadores
-    botoes.js                 botões e faíscas
+    botoes.js                 botões (paletas e cor de cada ação) e faíscas
     icones.js                 ícones SVG das conquistas
     retrato.js                retrato do professor em moldura medieval
   recursos/

@@ -48,6 +48,11 @@ Texturas dos botões da mesa e da faísca das explosões. São imagens próprias
 |---|---|---|
 | `desenharFaisca(S, cor)` | função (exportada) | Faísca radial (32x32 base) usada nas explosões de partículas, na cor pedida. |
 | `MARGEM_BOTAO` | constante (exportada) | Margem em volta do botão, reservada para a sombra. |
+| `PALETAS` | constante (exportada) | Paleta de cada variante de botão: quatro tons, do brilho do topo ao contorno (claro, médio, escuro, borda). Os três primeiros (`ouro`, `vinho`, `pedra`) são os de sempre; as outras oito (issue #124) são uma cor por ação da mesa, escolhidas para o rótulo passar de 4,5:1 de contraste e para as cores continuarem distintas entre si para quem tem deuteranopia, protanopia ou tritanopia (os dois critérios são conferidos em `testes/unidade/botoes-das-acoes.test.js`). |
+| `COR_DO_ROTULO` | constante (exportada) | Cor do rótulo de cada variante: escuro nas claras e claro nas escuras (ver `PALETAS`). |
+| `COR_DA_ACAO` | constante (exportada) | Variante de cada ação da mesa (issue #124): uma cor por ação, para o jogador gravar cada função. O truco continua vinho. Os tons de verde, laranja, rubi, orquídea e turquesa lembram o contorno que destaca o alvo de cada ação no tabuleiro. A cor nunca é o único sinal: o rótulo continua no botão. |
+| `paradasDaPaleta(V)` | função | Paradas do degradê vertical de uma paleta de quatro tons: [posição de 0 a 1, cor]. O rótulo fica no meio, entre a 2ª e a 3ª. |
+| `paradasDoBotao(variante)` | função (exportada) | Paradas do degradê do botão de uma variante (a mesma que `desenharBotao` pinta no estado normal). |
 | `desenharBotao(w, h, S, variante, estado)` | função (exportada) | Textura de um botão de w × h (base). |
 
 ## `src/arte/cartas.js`
