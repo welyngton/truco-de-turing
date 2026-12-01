@@ -833,6 +833,7 @@ Menu principal: apresentação do jogo, botões das telas e configuração da me
 | `BOTOES_DO_MENU` | constante (exportada) | Botões do menu inicial e o nome de cada um nas estatísticas de uso (evento `menu_clique`). |
 | `htmlDoMenu(opcoes)` | função | HTML do menu. |
 | `abrirMenu(app)` | função (exportada) | Abre o menu principal. |
+| `aplicarLimitesDoBaralho()` | função | Trava arquitetura e baralhos nos limites do baralho escolhido (Yin-yang) ou devolve o valor que o jogador tinha. |
 | `atualizarDicas()` | função | Atualiza descrições, listas dependentes e miniaturas conforme as escolhas. |
 | `lerEscolhas()` | função | Guarda as escolhas atuais na aplicação (as opções que não estão nesta tela continuam como estavam). |
 

@@ -194,6 +194,9 @@ a.botao { display: inline-block; text-decoration: none; text-align: center; }
 .campos-duplos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .campo[hidden] { display: none; }
 .dica-da-mesa { font-size: 13px; color: #5a4630; line-height: 1.3; margin: -6px 0 12px; }
+/* aviso de que o baralho escolhido trava arquitetura e baralhos (Yin-yang, issue #131) */
+.aviso-limite { font-size: 13px; line-height: 1.3; margin: -6px 0 12px; padding: 5px 9px; border-left: 3px solid #8a2b2b; background: rgba(138, 43, 43, 0.08); color: #4a1d1d; }
+.campo select:disabled { opacity: 0.65; cursor: not-allowed; }
 #m-oponente-dica { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .menu-painel { max-height: calc(100dvh - 24px); overflow-y: auto; }
 /* seletor com a miniatura (verso do baralho, mesa do terreno) ao lado, na mesma linha */
