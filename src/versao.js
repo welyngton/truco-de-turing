@@ -5,7 +5,7 @@
  */
 
 /** Número da versão (MAIOR.MENOR.CORREÇÃO). */
-export const VERSAO = '2.23.2';
+export const VERSAO = '2.23.3';
 
 /** Data da versão (AAAA-MM-DD). */
-export const DATA_DA_VERSAO = '2026-11-22';
+export const DATA_DA_VERSAO = '2026-11-30';
