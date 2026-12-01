@@ -90,7 +90,7 @@ export const metodosDeDesenho = {
   },
 
   /**
-   * A mão na ordem de exibição escolhida nos botões Tamanho/Naipe (issue #127), ou como veio do
+   * A mão na ordem de exibição escolhida no botão de ordem (issues #127 e #162), ou como veio do
    * jogo se nenhuma foi escolhida. Como é recalculada a cada desenho, jogar, comprar e o transfer
    * learning mantêm a ordem; a seleção guarda ids de carta, então também sobrevive.
    */
@@ -146,7 +146,7 @@ export const metodosDeDesenho = {
       const l = TAMANHO_CARTA.maoL + 4, a = TAMANHO_CARTA.maoA + 4;
       this.camadaSelecao.strokeRoundedRect(imagem.x - l / 2, imagem.y - a / 2, l, a, 10);
     }
-    if (this.painel && this.painel.ordem) this.atualizarBotoesDeOrdem();
+    if (this.painel && this.painel.ordem) this.atualizarBotaoDeOrdem();
   },
 
   /**

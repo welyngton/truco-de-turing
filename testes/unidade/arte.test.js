@@ -18,7 +18,7 @@ const { desenharVerso } = await import('../../src/arte/versos.js');
 const { desenharCartaDeTerreno } = await import('../../src/arte/cartasDeTerreno.js');
 const { desenharAvatar } = await import('../../src/arte/avatares.js');
 const { desenharFeltro, desenharMesa } = await import('../../src/arte/mesas.js');
-const { desenharFaisca, desenharBotao, MARGEM_BOTAO } = await import('../../src/arte/botoes.js');
+const { desenharFaisca, desenharBotao, desenharIconeDeOrdem, MARGEM_BOTAO } = await import('../../src/arte/botoes.js');
 const { ICONES_CONQUISTAS, ICONE_CADEADO, ICONES_DE_SOM } = await import('../../src/arte/icones.js');
 const { desenharRetratoEmMoldura } = await import('../../src/arte/retrato.js');
 const { FOTO_PROFESSOR } = await import('../../src/recursos/retratoProfessor.js');
@@ -204,6 +204,23 @@ describe('versos, terrenos, avatares, mesas e botões', () => {
         assert.ok(pixelsPintados(c) > 0.5, variante + estado);
       }
     }
+  });
+  it('ícone do botão de ordem: tamanho certo, algo pintado e o grupo ativo mais aceso (issue #162)', () => {
+    /* soma da opacidade numa faixa vertical do ícone (esquerda = letras A e K, direita = naipes) */
+    const luz = (c, de, ate) => {
+      const dados = c.getContext('2d').getImageData(Math.round(c.width * de), 0, Math.round(c.width * (ate - de)), c.height).data;
+      let soma = 0;
+      for (let i = 3; i < dados.length; i += 4) soma += dados[i];
+      return soma;
+    };
+    const icone = Object.fromEntries(['neutro', 'tamanho', 'naipe'].map((e) => [e, desenharIconeDeOrdem(84, 70, 2, e)]));
+    for (const c of Object.values(icone)) {
+      assert.deepEqual([c.width, c.height], [168, 140]);
+      assert.ok(pixelsPintados(c) > 0.05);
+    }
+    assert.ok(luz(icone.tamanho, 0, 0.3) > luz(icone.naipe, 0, 0.3), 'por tamanho, as letras ficam mais acesas');
+    assert.ok(luz(icone.naipe, 0.7, 1) > luz(icone.tamanho, 0.7, 1), 'por naipe, os naipes ficam mais acesos');
+    assert.ok(luz(icone.neutro, 0, 0.3) < luz(icone.tamanho, 0, 0.3) && luz(icone.neutro, 0.7, 1) < luz(icone.naipe, 0.7, 1), 'sem ordem, os dois grupos ficam médios');
   });
 });
 

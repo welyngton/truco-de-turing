@@ -58,6 +58,8 @@ Texturas dos botões da mesa e da faísca das explosões. São imagens próprias
 | `luzDoFoco(variante)` | função | Quanto a paleta clareia no estado de foco (cursor em cima): pouco nos botões de rótulo claro, para ele não perder contraste. |
 | `paletaDoEstado(variante, estado)` | função (exportada) | Os quatro tons de um botão num estado: a paleta da variante; clareada no foco; e, apagado, um marrom escuro igual para todas as cores (o do truco é avermelhado). |
 | `desenharBotao(w, h, S, variante, estado)` | função (exportada) | Textura de um botão de w × h (base). |
+| `desenharSetaDeOrdem(ctx, cx, cy, h, w, paraCima)` | função | Seta de contorno escuro e miolo dourado, centrada em (cx, cy): `h` de altura, `w` de largura da ponta. |
+| `desenharIconeDeOrdem(l, a, S, estado)` | função (exportada) | Ícone do botão que ordena a mão (issue #162), de l × a (base), sem fundo: vai por cima de um botão de pedra. À esquerda as letras A e K (do Ás ao Rei), no meio duas setas (para cima e para baixo) e à direita a copa e a espada, os mesmos emblemas das cartas. tamanho (letras acesas, naipes apagados) ou por naipe (o contrário). |
 
 ## `src/arte/cartas.js`
 
@@ -292,9 +294,10 @@ Parte da CenaMesa: elementos fixos da tela (molduras dos painéis, colunas das c
 | `criarPlacar(p)` | método | Placar (painel direito): título da mão e um bloco por jogador com avatar, nome, nível, situação, detalhes, tentos e soma da rede. Os blocos de cima são os adversários de quem está vendo; o dele fica por último. Com mais de 2 jogadores os blocos são compactos (ver `blocosDoPlacar` em layout.js). |
 | `criarBlocoCompacto(rx, y, rl, a)` | método | Bloco compacto do placar (mesas com 3 a 5 jogadores): avatar pequeno, nome, uma linha com a situação e a mão, e a soma à direita. Tem os mesmos campos do bloco grande, para que `atualizarBlocoDoJogador` sirva aos dois. |
 | `criarBotoesDeAcao(p)` | método | Botão de truco e a barra de ações: selecione cartas da mão e acendem só os botões das jogadas possíveis com elas; passar o cursor num botão explica o efeito no quadro de instruções antes de confirmar. Os botões ficam em `p.acoes[id]`; dropout, transfer e passar também em `p.botaoDropout`, `p.botaoTransfer` e `p.botaoPassar`. |
-| `criarBotoesDeOrdem(p)` | método | Botões "Tamanho" e "Naipe" à esquerda da mão (issue #127). Só mudam a ordem em que as cartas aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada. |
-| `ordenarMinhaMao(criterio)` | método | Clique num botão de ordem: escolhe o critério (crescente) ou, se já era o ativo, inverte a direção. |
-| `atualizarBotoesDeOrdem()` | método | Seta e destaque do critério ativo; os botões somem quando a mão não está à mostra. |
+| `criarBotaoDeOrdem(p)` | método | Botão único de ordem, à esquerda da mão (issues #127 e #162): o ícone traz as letras A e K, as setas e dois naipes. Cada toque alterna entre ordenar por tamanho e por naipe. Só muda a ordem em que as cartas aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada. |
+| `textoDaOrdem()` | método | O que o botão de ordem mostra no quadro de instruções: a ordem de agora e o que o próximo toque faz. |
+| `ordenarMinhaMao()` | método | Toque no botão de ordem: a primeira vez ordena por tamanho; depois alterna entre tamanho e naipe. |
+| `atualizarBotaoDeOrdem()` | método | Ícone do critério ativo; o botão some quando a mão não está à mostra. |
 | `atualizarChaves()` | método | Atualiza os rótulos das chaves (som, música e dicas) nas janelas REGRAS e MENU, se abertas. O botão REGRAS ganha uma estrela quando as dicas estão ligadas. |
 
 ## `src/cenas/mesa/desenho.js`
@@ -308,7 +311,7 @@ Parte da CenaMesa: desenhar o estado da mão na tela. Neurônios, mãos, placar,
 | `mostrarDica(texto)` | método | Mostra a dica do turno no rodapé do painel esquerdo. |
 | `redesenhar()` | método | Redesenha tudo a partir do estado: pontuações, alvos, neurônios, mãos e painéis. |
 | `repousarCarta(v)` | método | Garante que a carta da mesa está inteira e no lugar: opaca, na posição e na profundidade de descanso. Não mexe enquanto a distribuição ainda anima a carta; mantém por cima a que está sob o cursor. Rede de segurança contra qualquer animação interrompida no meio. |
-| `cartasNaOrdemDaMao(cartas)` | método | A mão na ordem de exibição escolhida nos botões Tamanho/Naipe (issue #127), ou como veio do jogo se nenhuma foi escolhida. Como é recalculada a cada desenho, jogar, comprar e o transfer learning mantêm a ordem; a seleção guarda ids de carta, então também sobrevive. |
+| `cartasNaOrdemDaMao(cartas)` | método | A mão na ordem de exibição escolhida no botão de ordem (issues #127 e #162), ou como veio do jogo se nenhuma foi escolhida. Como é recalculada a cada desenho, jogar, comprar e o transfer learning mantêm a ordem; a seleção guarda ids de carta, então também sobrevive. |
 | `desenharMaos()` | método | Desenha a mão do jogador de baixo (aberta) e a do de cima (versos). |
 | `posicaoDaMaoDeCima(k, n)` | método | Centro e largura do leque de cartas de um adversário no alto da mesa. |
 | `notaDaCartaDaMao(carta)` | método | Nota da inspeção para uma carta da mão: onde ela pode ser usada agora. |
@@ -412,8 +415,7 @@ Geometria da mesa e utilitários de texto que se ajusta ao espaço. Tudo em coor
 | `PAINEL_DIR` | constante (exportada) | Painel direito (placar, curva, registro e ações). |
 | `ESQ` | constante (exportada) | Posições verticais dentro do painel esquerdo, de cima para baixo. `pilha` é o tamanho das cartas do limbo e do cemitério. |
 | `DIR` | constante (exportada) | Posições verticais dentro do painel direito. Os blocos de placar ficam empilhados a partir de `blocos`, cada um com altura `alturaBloco`; o botão de truco fica logo acima das ações. |
-| `MAO_NA_MESA` | constante (exportada) | Mão do jogador de baixo e os botões "Tamanho" e "Naipe" que a ordenam (issue #127). Os botões ficam empilhados à esquerda da mão, numa coluna que a mão não ocupa: ela é centrada em `centro` e nunca passa de `larguraMax` de espaçamento entre a primeira e a última carta. |
-| `BOTOES_DE_ORDEM` | constante (exportada) | Os dois botões de ordem: [critério, rótulo]. |
+| `MAO_NA_MESA` | constante (exportada) | Mão do jogador de baixo e o botão único que a ordena (issues #127 e #162). O botão fica à esquerda da mão, numa coluna que a mão não ocupa: ela é centrada em `centro` e nunca passa de `larguraMax` de espaçamento entre a primeira e a última carta. `y` é o centro do botão. |
 | `NOME_DA_ACAO` | constante (exportada) | Nome de cada ação da barra, para dicas e explicações. |
 | `BARRA_DE_ACOES` | constante (exportada) | Ações da barra, na ordem: [id, rótulo, linha]. O id é o tipo de alvo (ver calcularAlvos) ou a ação. |
 | `blocosDoPlacar(n)` | função (exportada) | Posição dos blocos do placar. Com 2 jogadores, os dois blocos grandes de sempre; com mais, blocos compactos dividindo o mesmo espaço (do topo dos blocos até a curva de treino). |

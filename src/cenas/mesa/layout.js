@@ -46,14 +46,12 @@ export const DIR = {
 };
 
 /**
- * Mão do jogador de baixo e os botões "Tamanho" e "Naipe" que a ordenam (issue #127). Os botões
- * ficam empilhados à esquerda da mão, numa coluna que a mão não ocupa: ela é centrada em `centro`
- * e nunca passa de `larguraMax` de espaçamento entre a primeira e a última carta.
+ * Mão do jogador de baixo e o botão único que a ordena (issues #127 e #162). O botão fica à esquerda
+ * da mão, numa coluna que a mão não ocupa: ela é centrada em `centro` e nunca passa de `larguraMax`
+ * de espaçamento entre a primeira e a última carta. `y` é o centro do botão.
  */
 export const MAO_NA_MESA = { centro: 650, larguraMax: 560 };
-export const ORDEM_DA_MAO = { x: 298, l: 82, a: 44, ys: [610, 662], folga: 8 };
-/** Os dois botões de ordem: [critério, rótulo]. */
-export const BOTOES_DE_ORDEM = [['tamanho', 'Tamanho'], ['naipe', 'Naipe']];
+export const ORDEM_DA_MAO = { x: 298, y: 636, l: 84, a: 70, folga: 8 };
 
 /** Nome de cada ação da barra, para dicas e explicações. */
 export const NOME_DA_ACAO = {
