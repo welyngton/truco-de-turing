@@ -12,6 +12,7 @@ import { desenharVerso } from '../../arte/versos.js';
 import { desenharCartaCompleta } from '../../arte/cartas.js';
 import { desenharCartaDeTerreno } from '../../arte/cartasDeTerreno.js';
 import { abrirPainel, escaparHtml } from '../paineis.js';
+import { seloDaAcao } from '../seloDaAcao.js';
 import { abrirAjudaDasAcoes, ACOES_DA_AJUDA } from './ajudaDasAcoes.js';
 import { abrirGrimorio } from './grimorio.js';
 
@@ -59,7 +60,7 @@ const PONTUACAO =
 function abaDeAcoes() {
   return '<p>Selecione cartas da mão e acendem só os botões das jogadas possíveis com elas; passe o cursor num botão para ler o efeito antes de confirmar. A carta usada precisa ter o mesmo valor da carta da mesa (o naipe não importa), sempre sobre o último neurônio oculto de uma rede. As cartas usadas vão para o cemitério.</p>' +
     '<table class="tabela-partida"><tbody>' +
-    ACOES_DA_AJUDA.map((a) => '<tr><td><b>' + escaparHtml(a.nome) + '</b></td><td>' + escaparHtml(a.resumo) + '</td></tr>').join('') +
+    ACOES_DA_AJUDA.map((a) => '<tr><td><b>' + seloDaAcao(a.id, a.nome) + '</b></td><td>' + escaparHtml(a.resumo) + '</td></tr>').join('') +
     '</tbody></table>' +
     '<div class="linha" style="margin-top:12px"><button class="botao" id="r-ajuda-acoes">Ajuda de cada ação</button></div>';
 }

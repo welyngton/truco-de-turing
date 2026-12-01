@@ -282,11 +282,10 @@ Parte da CenaMesa: elementos fixos da tela (molduras dos painéis, colunas das c
 
 | Nome | Tipo | Descrição |
 |---|---|---|
-| `COR_ROTULO` | constante | Cor do rótulo de cada variante de botão. |
 | `TITULO_DO_DETALHE` | constante (exportada) | Título do painel que mostra a carta ampliada (o nome interno continua `inspecao`) e a largura que ele pode ocupar. |
 | `TEMPO_DE_SEGURAR` | constante | Quanto tempo (ms) o dedo precisa ficar no botão para mostrar a dica em vez de executar a ação. |
 | `desenharCenarioFixo()` | método | Molduras dos painéis laterais, divisórias e colunas das camadas com seus nomes. |
-| `criarBotao(x, y, l, a, rotulo, acao, opcoes = {})` | método | Cria um botão com textura própria e rótulo que se ajusta à largura. O objeto devolvido ganha `definirRotulo(texto)` e `habilitar(sim)`. Com `opcoes.dica`, o botão mostra uma dica flutuante (modo "dicas" ligado): ao passar o mouse, ou, no celular, ao segurar o botão apertado. Soltar depois de segurar não executa a ação, para que dê para ler a dica sem jogar sem querer. A ação roda ao soltar o toque/clique. `explicar`, quando dado, devolve o texto que aparece no quadro de instruções (painel esquerdo) enquanto o cursor está sobre o botão: o que a ação faria agora, antes de confirmar. |
+| `criarBotao(x, y, l, a, rotulo, acao, opcoes = {})` | método | Cria um botão com textura própria e rótulo que se ajusta à largura. O objeto devolvido ganha `definirRotulo(texto)` e `habilitar(sim)`. Com `opcoes.dica`, o botão mostra uma dica flutuante (modo "dicas" ligado): ao passar o mouse, ou, no celular, ao segurar o botão apertado. Soltar depois de segurar não executa a ação, para que dê para ler a dica sem jogar sem querer. A ação roda ao soltar o toque/clique. `explicar`, quando dado, devolve o texto que aparece no quadro de instruções (painel esquerdo) enquanto o cursor está sobre o botão: o que a ação faria agora, antes de confirmar. `variante` é uma chave de `PALETAS` (arte/botoes.js): ouro, vinho, pedra ou a cor de uma ação. |
 | `criarPaineis()` | método | Cria os textos, imagens e botões dos painéis. Ficam em `this.painel`. |
 | `criarTexto(x, y, s, estilo)` | método | Atalho para criar texto na fonte do corpo, já na profundidade dos painéis. |
 | `criarPainelEsquerdo(p)` | método | Painel esquerdo: detalhe da carta, limbo e cemitério (como pilhas), terreno e dica do turno. |
@@ -910,6 +909,14 @@ Base dos painéis HTML sobrepostos ao canvas: abrir e fechar telas, avisos rápi
 | `confirmar(titulo, texto, botoes, opcoes = {})` | função (exportada) | Caixa de confirmação com botões. |
 | `mostrarDicaFlutuante(titulo, html, alvo)` | função (exportada) | Mostra uma dica no estilo do Livro de conceitos ao lado de um elemento da mesa (botão, carta). Fica à esquerda do retângulo quando há espaço; senão, acima ou abaixo. |
 | `esconderDicaFlutuante()` | função (exportada) | Esconde a dica flutuante, se houver. |
+
+## `src/interface/seloDaAcao.js`
+
+Selo com o nome de uma ação nas cores do botão dela na mesa (issue #125): a ajuda das ações e a aba Ações das regras mostram o nome assim, para o jogador ligar o botão à explicação.
+
+| Nome | Tipo | Descrição |
+|---|---|---|
+| `seloDaAcao(id, texto)` | função (exportada) | HTML do nome de uma ação num selo com o degradê e a cor de rótulo do botão dela. Ações sem botão colorido (como "Avançar") saem como texto simples. |
 
 ## `src/interface/som.js`
 
