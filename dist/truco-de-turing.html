@@ -153,6 +153,12 @@ a.botao { display: inline-block; text-decoration: none; text-align: center; }
 .grade-de-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .grade-de-botoes .botao { min-height: 72px; padding: 10px 8px; font-size: 17px; }
 .grade-de-botoes .botao.discreto { border-color: rgba(43, 22, 8, 0.45); }
+
+/* Janela do transfer learning (issue #123): a quadra em mini-cartas sobrepostas, o texto e o botão Trocar */
+.quadra-transfer { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 12px; border: 1.5px solid rgba(43, 22, 8, 0.35); border-radius: 10px; }
+.cartas-da-quadra { display: flex; flex: none; padding-left: 14px; }
+.cartas-da-quadra img { display: block; width: 58px; height: 81px; margin-left: -14px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.quadra-transfer .texto-da-quadra { flex: 1; margin: 0; }
 @media (max-height: 520px) {
   .janela-da-mesa p { display: none; }
   .grade-de-botoes .botao { min-height: 60px; }
@@ -479,6 +485,12 @@ a.botao { display: inline-block; text-decoration: none; text-align: center; }
   .campo .dica { font-size: 13px; line-height: 1.3; }
   .campo label { margin-bottom: 2px; }
   .folha { padding: 18px 20px; font-size: 15px; max-height: calc(100dvh - 16px); }
+  .janela-transfer h2 { font-size: 22px; }
+  .janela-transfer p { margin: 4px 0; }
+  .quadra-transfer { margin-top: 8px; padding: 6px 10px; }
+  .janela-transfer p { font-size: 14px; line-height: 1.35; }
+  .cartas-da-quadra { padding-left: 10px; }
+  .cartas-da-quadra img { width: 36px; height: 50px; margin-left: -10px; }
 }
 
 /* Celulares mais baixos (≤ 420 px de altura deitados): a capa precisa caber sem rolar */
@@ -3792,7 +3804,7 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
   }
 
   // src/versao.js
-  var VERSAO = "2.23.3";
+  var VERSAO = "2.23.4";
   var DATA_DA_VERSAO = "2026-11-30";
 
   // src/aplicacao.js
@@ -7663,24 +7675,58 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
     return o.c;
   }
   var MARGEM_BOTAO = 5;
+  var PALETAS = {
+    ouro: ["#fff1bf", "#e2bb5c", "#a3741f", "#5c3d0a"],
+    vinho: ["#f08a8a", "#c0303e", "#7a1424", "#3a0810"],
+    pedra: ["#cbbd9a", "#8a7a5a", "#5a4c32", "#2a2214"],
+    verde: ["#c6f1c9", "#adebb2", "#6cda75", "#165a1c"],
+    laranja: ["#fdd6b9", "#fba060", "#f97110", "#6d2f03"],
+    rubi: ["#f43b2a", "#df1d0c", "#ae1709", "#300603"],
+    orquidea: ["#edc6f1", "#db8de2", "#c74bd2", "#54165a"],
+    turquesa: ["#bff8f6", "#7ef1ed", "#35e9e3", "#0b6562"],
+    indigo: ["#6d4bd2", "#44279b", "#321d72", "#120a29"],
+    aco: ["#848d9a", "#5c6470", "#454b54", "#17191c"],
+    areia: ["#e0ddd7", "#b7b1a4", "#938976", "#3f3a31"]
+  };
+  var ROTULO_ESCURO = "#1c1209";
+  var ROTULO_CLARO = "#fff7ea";
+  var COR_DO_ROTULO = {
+    ouro: "#2a1606",
+    vinho: "#fff0e0",
+    pedra: "#f6ecd6",
+    verde: ROTULO_ESCURO,
+    laranja: ROTULO_ESCURO,
+    rubi: ROTULO_CLARO,
+    orquidea: ROTULO_ESCURO,
+    turquesa: ROTULO_ESCURO,
+    indigo: ROTULO_CLARO,
+    aco: ROTULO_CLARO,
+    areia: ROTULO_ESCURO
+  };
+  function paradasDaPaleta(V) {
+    return [[0, V[0]], [0.12, V[1]], [0.75, V[2]], [1, V[3]]];
+  }
+  function luzDoFoco(variante) {
+    return COR_DO_ROTULO[variante] === ROTULO_CLARO ? 0.06 : 0.18;
+  }
+  function paletaDoEstado(variante, estado2) {
+    let V = PALETAS[variante] || [];
+    if (estado2 === "inativo") V = variante === "vinho" ? ["#5a2a30", "#3e1a1f", "#2c1015", "#160709"] : ["#4a4232", "#342e22", "#262118", "#120f0a"];
+    if (estado2 === "foco") V = V.map(function(c) {
+      return tonalizar(c, luzDoFoco(variante));
+    });
+    return V;
+  }
   function desenharBotao(w, h, S, variante, estado2) {
     let pad = MARGEM_BOTAO, o = criarTela(w + pad * 2, h + pad * 2, S || 1), ctx = o.ctx;
     let x = pad, y = pad - 1, r = Math.min(10, h / 3.2);
-    let V = {
-      ouro: ["#fff1bf", "#e2bb5c", "#a3741f", "#5c3d0a"],
-      vinho: ["#f08a8a", "#c0303e", "#7a1424", "#3a0810"],
-      pedra: ["#cbbd9a", "#8a7a5a", "#5a4c32", "#2a2214"]
-    }[variante] || [];
-    if (estado2 === "inativo") V = variante === "vinho" ? ["#5a2a30", "#3e1a1f", "#2c1015", "#160709"] : ["#4a4232", "#342e22", "#262118", "#120f0a"];
-    if (estado2 === "foco") V = V.map(function(c) {
-      return tonalizar(c, 0.18);
-    });
+    let V = paletaDoEstado(variante, estado2);
     sombraSuave(ctx, 5, 2.5, estado2 === "inativo" ? 0.35 : 0.6);
     ctx.fillStyle = "#0b0907";
     caminhoArredondado(ctx, x, y + 1.5, w, h, r);
     ctx.fill();
     semSombra(ctx);
-    ctx.fillStyle = degradeLinear(ctx, 0, y, 0, y + h, [[0, V[0]], [0.12, V[1]], [0.75, V[2]], [1, V[3]]]);
+    ctx.fillStyle = degradeLinear(ctx, 0, y, 0, y + h, paradasDaPaleta(V));
     caminhoArredondado(ctx, x, y, w, h, r);
     ctx.fill();
     ctx.save();
@@ -8079,13 +8125,15 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
     if (jogador.situacao !== "construindo" || jogador.caminho.length < 2) return 0;
     return jogador.caminho.length - 1;
   }
-  function valorParaTransfer(mao, j) {
+  function valoresParaTransfer(mao, j) {
     const jogador = mao.jogadores[j];
-    if (jogador.transferUsado) return null;
+    if (jogador.transferUsado) return [];
     const conta2 = {};
     for (const c of jogador.mao) conta2[c.valor] = (conta2[c.valor] || 0) + 1;
-    for (const valor in conta2) if (conta2[valor] >= 4) return valor;
-    return null;
+    return Object.keys(conta2).filter((valor) => conta2[valor] >= 4);
+  }
+  function valorParaTransfer(mao, j) {
+    return valoresParaTransfer(mao, j)[0] || null;
   }
   function podePassar(mao, j) {
     return mao.fase === "jogo" && mao.vez === j && canPass(mao.estadoMotor, j);
@@ -9955,7 +10003,7 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
     return '<li class="equipe-pessoa" data-pessoa="' + pessoa.id + '">' + retrato2 + '<div class="equipe-texto"><b class="equipe-nome">' + escaparHtml(pessoa.nome) + '</b><span class="equipe-papel">' + escaparHtml(pessoa.papel) + "</span>" + (pessoa.miniCV ? '<p class="equipe-minicv">' + escaparHtml(pessoa.miniCV) + "</p>" : "") + "</div></li>";
   }
   function abrirSobre(abaInicial = "jogo") {
-    const abaJogo = "<p>Um jogo de cartas para navegador que ensina redes neurais jogando. Cada carta \xE9 um neur\xF4nio, cada m\xE3o \xE9 uma rede constru\xEDda da entrada \xE0 sa\xEDda, e cada a\xE7\xE3o com as cartas (tunagem, overfit, dropout, early stop, transfer learning) \xE9 um conceito do treino de modelos. Entre dois jogadores, o truco fica por cima de tudo: tentos, pedidos de TRUCO, SEIS, NOVE e DOZE, e blefe.</p><h3>A disciplina</h3><p>Trabalho do tema 4 da disciplina Fundamentos em Pesquisa Operacional (FPO), semestre 2026/2, no Programa de P\xF3s-Gradua\xE7\xE3o em Computa\xE7\xE3o Aplicada (PPCA) da Universidade de Bras\xEDlia, com o prof. Peng Yaohao. O tema pede um jogo indie para ensinar conceitos de machine learning e redes neurais, a partir de uma premissa: um jogo educativo precisa, antes de tudo, ser um jogo divertido. Se o jogo for divertido e o docente tiver compet\xEAncia suficiente, ele pode se tornar educativo.</p><h3>As regras originais</h3><ul><li>Mesa com um baralho de 52 cartas: 3 neur\xF4nios na entrada, 5 camadas ocultas de 5 neur\xF4nios e 4 na sa\xEDda. Cada jogador recebe 5 cartas; as 10 restantes v\xE3o para o limbo, como ru\xEDdo.</li><li>Os jogadores se alternam ativando neur\xF4nios para ligar a entrada \xE0 sa\xEDda. Vence a rede de maior soma: 2 a 10 pelo valor, \xC1s 11, figuras 0, com figuras iguais vizinhas valendo 10 cada (par 20, trio 30) e quadras zerando a rede (vanishing gradient).</li><li>A\xE7\xF5es com a m\xE3o: tunagem, overfit, early stop, stack overflow, dropout (o GatoNet) e transfer learning. Entrada e sa\xEDda s\xE3o imunes.</li><li>Desempates em cascata e tr\xEAs formas de decidir quem come\xE7a.</li><li>Extens\xF5es propostas: baralhos com efeitos (truco, fraternidade, yin-yang, Power Bee-Ai), terrenos (montanha, p\xE2ntano, oceano), coringas e conquistas em gradua\xE7\xF5es de bronze a antimat\xE9ria.</li><li>Inspira\xE7\xF5es citadas: TensorFlow Playground, Balatro, Magic: The Gathering e Geometry Dash.</li></ul><h3>Estat\xEDsticas de uso</h3><p>" + TEXTO_DAS_ESTATISTICAS + '</p><p class="estatisticas-situacao" id="s-estatisticas">' + situacaoDasEstatisticas() + "</p>" + (podeMedir() ? '<div class="linha"><button class="botao pequeno" id="s-estatisticas-sim">Ligar</button><button class="botao pequeno discreto" id="s-estatisticas-nao">Desligar</button></div>' : "") + '<h3>Dados da conta</h3><p id="s-conta">' + TEXTO_DA_CONTA + '</p><h3>Bugs e sugest\xF5es</h3><p>Encontrou um erro ou tem uma ideia? Conte pelas issues do projeto no GitHub (\xE9 preciso ter uma conta l\xE1). D\xE1 para ver antes o que j\xE1 foi relatado.</p><div class="linha"><a class="botao pequeno" id="s-reportar" href="https://github.com/welyngton/truco-de-turing/issues/new" target="_blank" rel="noopener">Reportar bug ou sugest\xE3o</a><a class="botao pequeno discreto" id="s-issues" href="https://github.com/welyngton/truco-de-turing/issues" target="_blank" rel="noopener">Ver issues abertas</a></div><h3>Cr\xE9ditos e licen\xE7a</h3><p>C\xF3digo aberto sob a licen\xE7a <a href="https://github.com/welyngton/truco-de-turing#GPL-3.0-1-ov-file" target="_blank" rel="noopener">GPL-3.0</a>, no reposit\xF3rio <a href="https://github.com/welyngton/truco-de-turing" target="_blank" rel="noopener">github.com/welyngton/truco-de-turing</a>. Feito com Phaser 3; toda a arte das cartas \xE9 gerada por c\xF3digo; fontes Cinzel e Spectral.</p>';
+    const abaJogo = "<p>Um jogo de cartas para navegador que ensina redes neurais jogando. Cada carta \xE9 um neur\xF4nio, cada m\xE3o \xE9 uma rede constru\xEDda da entrada \xE0 sa\xEDda, e cada a\xE7\xE3o com as cartas (tunagem, overfit, dropout, early stop, transfer learning) \xE9 um conceito do treino de modelos. Entre dois jogadores, o truco fica por cima de tudo: tentos, pedidos de TRUCO, SEIS, NOVE e DOZE, e blefe.</p><h3>A disciplina</h3><p>Trabalho do tema 4 da disciplina Fundamentos em Pesquisa Operacional (FPO), semestre 2026/2, no Programa de P\xF3s-Gradua\xE7\xE3o em Computa\xE7\xE3o Aplicada (PPCA) da Universidade de Bras\xEDlia, com o prof. Peng Yaohao. O tema pede um jogo indie para ensinar conceitos de machine learning e redes neurais, a partir de uma premissa: um jogo educativo precisa, antes de tudo, ser um jogo divertido. Se o jogo for divertido e o docente tiver compet\xEAncia suficiente, ele pode se tornar educativo.</p><h3>As regras originais</h3><ul><li>Mesa com um baralho de 52 cartas: 3 neur\xF4nios na entrada, 5 camadas ocultas de 5 neur\xF4nios e 4 na sa\xEDda. Cada jogador recebe 5 cartas; as 10 restantes v\xE3o para o limbo, como ru\xEDdo.</li><li>Os jogadores se alternam ativando neur\xF4nios para ligar a entrada \xE0 sa\xEDda. Vence a rede de maior soma: 2 a 10 pelo valor, \xC1s 11, figuras 0, com figuras iguais vizinhas valendo 10 cada (par 20, trio 30) e quadras zerando a rede (vanishing gradient).</li><li>A\xE7\xF5es com a m\xE3o: tunagem, overfit, early stop, stack overflow, dropout (o GatoNet) e transfer learning. Entrada e sa\xEDda s\xE3o imunes.</li><li>Desempates em cascata e tr\xEAs formas de decidir quem come\xE7a.</li><li>Extens\xF5es propostas: baralhos com efeitos (truco, fraternidade, yin-yang, Power Bee-Ai), terrenos (montanha, p\xE2ntano, oceano), coringas e conquistas em gradua\xE7\xF5es de bronze a antimat\xE9ria.</li><li>Inspira\xE7\xF5es citadas: TensorFlow Playground, Balatro, Magic: The Gathering, Geometry Dash, UNO e Yu-Gi-Oh!.</li></ul><h3>Estat\xEDsticas de uso</h3><p>" + TEXTO_DAS_ESTATISTICAS + '</p><p class="estatisticas-situacao" id="s-estatisticas">' + situacaoDasEstatisticas() + "</p>" + (podeMedir() ? '<div class="linha"><button class="botao pequeno" id="s-estatisticas-sim">Ligar</button><button class="botao pequeno discreto" id="s-estatisticas-nao">Desligar</button></div>' : "") + '<h3>Dados da conta</h3><p id="s-conta">' + TEXTO_DA_CONTA + '</p><h3>Bugs e sugest\xF5es</h3><p>Encontrou um erro ou tem uma ideia? Conte pelas issues do projeto no GitHub (\xE9 preciso ter uma conta l\xE1). D\xE1 para ver antes o que j\xE1 foi relatado.</p><div class="linha"><a class="botao pequeno" id="s-reportar" href="https://github.com/welyngton/truco-de-turing/issues/new" target="_blank" rel="noopener">Reportar bug ou sugest\xE3o</a><a class="botao pequeno discreto" id="s-issues" href="https://github.com/welyngton/truco-de-turing/issues" target="_blank" rel="noopener">Ver issues abertas</a></div><h3>Cr\xE9ditos e licen\xE7a</h3><p>C\xF3digo aberto sob a licen\xE7a <a href="https://github.com/welyngton/truco-de-turing#GPL-3.0-1-ov-file" target="_blank" rel="noopener">GPL-3.0</a>, no reposit\xF3rio <a href="https://github.com/welyngton/truco-de-turing" target="_blank" rel="noopener">github.com/welyngton/truco-de-turing</a>. Feito com Phaser 3; toda a arte das cartas \xE9 gerada por c\xF3digo; fontes Cinzel e Spectral.</p>';
     const abaEquipe = '<h3>O professor</h3><ul class="equipe-lista equipe-professor">' + cartaoDaPessoa(PROFESSOR) + '</ul><p class="homenagem"><b>Converg\xEAncia global</b>, a conquista final do jogo, \xE9 uma homenagem ao prof. Peng: ela vem para quem desbloqueia todas as outras. No treino de uma rede, convergir para o m\xEDnimo global \xE9 chegar ao melhor ponto da fun\xE7\xE3o de perda, em vez de parar num m\xEDnimo local. A medalha tem uma gradua\xE7\xE3o s\xF3 dela, a Singularidade, acima de Antimat\xE9ria.</p><h3>Autores</h3><ul class="equipe-lista autores">' + AUTORES.map(cartaoDaPessoa).join("") + '</ul><p class="contribuicoes">Contribui\xE7\xF5es s\xE3o bem-vindas: o c\xF3digo est\xE1 aberto no reposit\xF3rio.</p>';
     const conteudo = { jogo: abaJogo, equipe: abaEquipe };
     const html = '<div class="folha sobre"><button class="fechar-x" data-fechar aria-label="Fechar">\xD7</button><div class="sobre-logo">' + LOGO_SVG + '</div><h2>Sobre o jogo</h2><p class="versao">Vers\xE3o ' + VERSAO + " \xB7 " + DATA_DA_VERSAO.split("-").reverse().join("/") + ' \xB7 <a href="https://github.com/welyngton/truco-de-turing/blob/main/CHANGELOG.md" target="_blank" rel="noopener">hist\xF3rico de vers\xF5es</a></p><nav class="abas" role="tablist" aria-label="Se\xE7\xF5es do Sobre">' + ABAS_DO_SOBRE.map(([id, nome]) => '<button role="tab" id="s-aba-' + id + '" aria-controls="s-painel-' + id + '" data-aba="' + id + '" aria-selected="' + (id === abaInicial) + '" tabindex="' + (id === abaInicial ? 0 : -1) + '">' + nome + "</button>").join("") + '</nav><div class="sobre-abas">' + ABAS_DO_SOBRE.map(([id]) => '<section class="aba" role="tabpanel" id="s-painel-' + id + '" aria-labelledby="s-aba-' + id + '" data-aba="' + id + '"' + (id === abaInicial ? "" : " hidden") + ">" + conteudo[id] + "</section>").join("") + '</div><div class="linha fim" style="margin-top:14px"><button class="botao" data-fechar>Fechar</button></div></div>';
@@ -11872,6 +11920,33 @@ export default function (Motor) {
     }
   };
 
+  // src/interface/transfer.js
+  var miniaturas2 = {};
+  function miniaturaDaCarta(carta, baralho) {
+    const chave = baralho + ":" + carta.valor + carta.naipe;
+    if (miniaturas2[chave] === void 0) {
+      try {
+        miniaturas2[chave] = desenharCartaDaMesa(carta, baralho, 0.6).toDataURL();
+      } catch (e) {
+        miniaturas2[chave] = "";
+      }
+    }
+    return miniaturas2[chave];
+  }
+  function perguntarTransfer({ quadras, baralho, aoTrocar }) {
+    const varias = quadras.length > 1;
+    const blocos = quadras.map((q) => '<div class="quadra-transfer" data-quadra="' + escaparHtml(q.valor) + '"><div class="cartas-da-quadra">' + q.cartas.map((c) => '<img alt="' + escaparHtml(rotuloCarta(c)) + '" src="' + miniaturaDaCarta(c, baralho) + '">').join("") + '</div><p class="texto-da-quadra">Troca estas 4 cartas por 4 do limbo.</p><button class="botao" data-trocar="' + escaparHtml(q.valor) + '" aria-label="Trocar a quadra de ' + escaparHtml(q.valor) + '">Trocar</button></div>').join("");
+    const painel = abrirPainel(
+      '<div class="folha estreita janela-transfer"><h2>Transfer learning</h2><p>' + (varias ? "Voc\xEA tem mais de uma quadra na m\xE3o. Escolha qual trocar; s\xF3 essa ser\xE1 trocada. " : "") + "Vale uma vez por partida e n\xE3o gasta a sua vez.</p>" + blocos + '<div class="linha fim" style="margin-top:16px"><button class="botao discreto" data-fechar>Cancelar</button></div></div>',
+      { fechaAoClicarFora: true }
+    );
+    painel.elemento.querySelectorAll("[data-trocar]").forEach((botao) => botao.addEventListener("click", () => {
+      painel.fechar();
+      aoTrocar(botao.dataset.trocar);
+    }));
+    return painel;
+  }
+
   // src/cenas/mesa/entrada.js
   var ACAO_DO_MOTOR = { tunagem: "tune", overfit: "overfit", earlystop: "earlystop", stackoverflow: "stackoverflow", dropout: "dropout", transfer: "transfer", passar: "pass" };
   var metodosDeEntrada = {
@@ -12009,8 +12084,8 @@ export default function (Motor) {
         return camadas ? "Dropout: escolha no tabuleiro at\xE9 onde desfazer, ou selecione antes as cartas que v\xE3o pagar (uma por camada)." + regra : "Dropout: n\xE3o h\xE1 neur\xF4nio oculto na sua rede para desfazer." + regra;
       }
       if (id === "transfer") {
-        const v = valorParaTransfer(mao, eu);
-        return v ? "Transfer learning: troca os quatro " + v + " da m\xE3o por quatro cartas do limbo. Uma vez por partida; n\xE3o gasta a vez." : "Transfer learning precisa de quatro cartas iguais na m\xE3o (uma vez por partida)." + regra;
+        const vs = valoresParaTransfer(mao, eu);
+        return vs.length ? "Transfer learning: pede a sua confirma\xE7\xE3o e troca quatro cartas iguais da m\xE3o (" + (vs.length > 1 ? "voc\xEA escolhe entre as quadras de " + vs.join(" e ") : "os quatro " + vs[0]) + ") por quatro do limbo. Uma vez por partida; n\xE3o gasta a vez." : "Transfer learning precisa de quatro cartas iguais na m\xE3o (uma vez por partida)." + regra;
       }
       if (id === "passar") return podePassar(mao, eu) ? "Passar: encerra a sua vez sem jogar." + regra : "Passar n\xE3o est\xE1 dispon\xEDvel: voc\xEA ainda tem jogada." + regra;
       return qtd || this.modo !== "livre" ? "Limpar a sele\xE7\xE3o e voltar ao come\xE7o da jogada (Esc)." : "Nada selecionado.";
@@ -12085,11 +12160,22 @@ export default function (Motor) {
       this.selecao = [];
       this.redesenhar();
     },
-    /** Botão Transfer: troca as quatro cartas iguais da mão. */
+    /**
+     * Botão Transfer learning (issue #123): nunca troca sozinho. Abre a janela que mostra a quadra (ou
+     * cada uma, se houver mais de uma) e só troca a escolhida depois do "Trocar"; cancelar não gasta nada.
+     */
     fazerTransfer() {
       if (!this.tutorialPermite({ tipo: "acao", id: "transfer" })) return this.tutorialRecusa();
-      const eu = this.quemVe, valor = valorParaTransfer(this.mao, eu);
-      if (!valor) return;
+      const eu = this.quemVe, valores = valoresParaTransfer(this.mao, eu);
+      if (!valores.length) return;
+      const maoDoJogador = this.mao.jogadores[eu].mao;
+      const quadras = valores.map((valor) => ({ valor, cartas: maoDoJogador.filter((c) => c.valor === valor).slice(0, 4) }));
+      perguntarTransfer({ quadras, baralho: this.mao.config.baralho, aoTrocar: (valor) => this.trocarQuadra(valor) });
+    },
+    /** Confirmação do transfer learning: troca só as quatro cartas do valor escolhido, se ele ainda for válido. */
+    trocarQuadra(valor) {
+      const eu = this.quemVe;
+      if (!valoresParaTransfer(this.mao, eu).includes(valor)) return;
       const cartas = this.mao.jogadores[eu].mao.filter((c) => c.valor === valor).slice(0, 4).map((c) => c.id);
       this.executarJogada({ tipo: "transfer", jogador: eu, cartas });
     },
@@ -13370,14 +13456,14 @@ export default function (Motor) {
         };
       }
       if (chave === "transfer") {
-        const valor = valorParaTransfer(mao, eu);
+        const valores = valoresParaTransfer(mao, eu);
         const conta2 = {};
         for (const c of jogador.mao) conta2[c.valor] = (conta2[c.valor] || 0) + 1;
         const maior = Object.entries(conta2).sort((a, b) => b[1] - a[1])[0];
         return {
           titulo: "Livro de conceitos \xB7 Transfer learning",
-          corpo: "Troca quatro cartas de mesmo valor da m\xE3o por cartas do limbo. Uma vez por partida; n\xE3o gasta o turno.",
-          agora: jogador.transferUsado ? "Agora: voc\xEA j\xE1 usou o transfer nesta partida." : valor ? "Agora: voc\xEA tem quatro " + valor + ". Troque se eles n\xE3o servem para tunar nem atacar." : "Agora: precisa de quatro cartas iguais; seu maior grupo \xE9 " + (maior ? maior[1] + "\xD7 " + maior[0] : "nenhum") + ".",
+          corpo: "Troca quatro cartas de mesmo valor da m\xE3o por cartas do limbo, s\xF3 depois da sua confirma\xE7\xE3o (com mais de uma quadra, voc\xEA escolhe qual). Uma vez por partida; n\xE3o gasta o turno.",
+          agora: jogador.transferUsado ? "Agora: voc\xEA j\xE1 usou o transfer nesta partida." : valores.length ? "Agora: voc\xEA tem quatro " + valores.join(" e quatro ") + ". Troque se eles n\xE3o servem para tunar nem atacar." : "Agora: precisa de quatro cartas iguais; seu maior grupo \xE9 " + (maior ? maior[1] + "\xD7 " + maior[0] : "nenhum") + ".",
           conceito: conceitoCurto("transfer")
         };
       }
