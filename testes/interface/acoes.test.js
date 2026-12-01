@@ -211,6 +211,7 @@ describe('ações da mesa', () => {
       await esperarMinhaVez(pagina);
       await naCena(pagina, 'M.darMao(cena.mao, 0, ["7E", "7C", "7P", "7O"]); cena.redesenhar();');
       await apertar(pagina, 'botaoTransfer');
+      await pagina.locator('.janela-transfer [data-trocar]').click(); /* issue #123: o transfer só troca depois do "Trocar" */
       await esperarCena(pagina, 'return cena.mao.jogadores[0].transferUsado');
       /* o transfer não gasta a vez: o humano continua jogando */
       await esperarMinhaVez(pagina);
@@ -241,6 +242,7 @@ describe('ações da mesa', () => {
       /* "Pré-treinado" (fazer um transfer learning) vale na hora da jogada, sem esperar a mão acabar */
       await naCena(pagina, 'M.darMao(cena.mao, 0, ["7E", "7C", "7P", "7O"]); cena.redesenhar();');
       await apertar(pagina, 'botaoTransfer');
+      await pagina.locator('.janela-transfer [data-trocar]').click();
       const aviso = pagina.locator('#avisos .aviso-conquista');
       await aviso.waitFor({ timeout: 10000 });
       /* lê tudo de uma vez: o aviso some sozinho depois de alguns segundos */

@@ -13,7 +13,7 @@
  * Em troca, a mão jogada com dicas (ligadas em algum momento) não vale conquistas nem conta nas
  * estatísticas. O aviso aparece ao ligar.
  */
-import { camadasDesfaziveis, valorParaTransfer, podePassar, alvosDeAtivacao } from '../../nucleo/partida.js';
+import { camadasDesfaziveis, valoresParaTransfer, podePassar, alvosDeAtivacao } from '../../nucleo/partida.js';
 import { podeTrucar, proximoValor, GRITO_TRUCO, ehMaoDeOnze } from '../../nucleo/truco.js';
 import { chanceDeVitoria } from '../../nucleo/oponentes/index.js';
 import { VERBETES } from '../../conteudo/grimorio.js';
@@ -120,15 +120,15 @@ export const metodosDeDicas = {
       };
     }
     if (chave === 'transfer') {
-      const valor = valorParaTransfer(mao, eu);
+      const valores = valoresParaTransfer(mao, eu);
       const conta = {};
       for (const c of jogador.mao) conta[c.valor] = (conta[c.valor] || 0) + 1;
       const maior = Object.entries(conta).sort((a, b) => b[1] - a[1])[0];
       return {
         titulo: 'Livro de conceitos · Transfer learning',
-        corpo: 'Troca quatro cartas de mesmo valor da mão por cartas do limbo. Uma vez por partida; não gasta o turno.',
+        corpo: 'Troca quatro cartas de mesmo valor da mão por cartas do limbo, só depois da sua confirmação (com mais de uma quadra, você escolhe qual). Uma vez por partida; não gasta o turno.',
         agora: jogador.transferUsado ? 'Agora: você já usou o transfer nesta partida.'
-          : valor ? 'Agora: você tem quatro ' + valor + '. Troque se eles não servem para tunar nem atacar.'
+          : valores.length ? 'Agora: você tem quatro ' + valores.join(' e quatro ') + '. Troque se eles não servem para tunar nem atacar.'
             : 'Agora: precisa de quatro cartas iguais; seu maior grupo é ' + (maior ? maior[1] + '× ' + maior[0] : 'nenhum') + '.',
         conceito: conceitoCurto('transfer'),
       };

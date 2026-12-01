@@ -140,6 +140,12 @@ a.botao { display: inline-block; text-decoration: none; text-align: center; }
 .grade-de-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .grade-de-botoes .botao { min-height: 72px; padding: 10px 8px; font-size: 17px; }
 .grade-de-botoes .botao.discreto { border-color: rgba(43, 22, 8, 0.45); }
+
+/* Janela do transfer learning (issue #123): a quadra em mini-cartas sobrepostas, o texto e o botão Trocar */
+.quadra-transfer { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 10px 12px; border: 1.5px solid rgba(43, 22, 8, 0.35); border-radius: 10px; }
+.cartas-da-quadra { display: flex; flex: none; padding-left: 14px; }
+.cartas-da-quadra img { display: block; width: 58px; height: 81px; margin-left: -14px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.quadra-transfer .texto-da-quadra { flex: 1; margin: 0; }
 @media (max-height: 520px) {
   .janela-da-mesa p { display: none; }
   .grade-de-botoes .botao { min-height: 60px; }
@@ -466,6 +472,12 @@ a.botao { display: inline-block; text-decoration: none; text-align: center; }
   .campo .dica { font-size: 13px; line-height: 1.3; }
   .campo label { margin-bottom: 2px; }
   .folha { padding: 18px 20px; font-size: 15px; max-height: calc(100dvh - 16px); }
+  .janela-transfer h2 { font-size: 22px; }
+  .janela-transfer p { margin: 4px 0; }
+  .quadra-transfer { margin-top: 8px; padding: 6px 10px; }
+  .janela-transfer p { font-size: 14px; line-height: 1.35; }
+  .cartas-da-quadra { padding-left: 10px; }
+  .cartas-da-quadra img { width: 36px; height: 50px; margin-left: -10px; }
 }
 
 /* Celulares mais baixos (≤ 420 px de altura deitados): a capa precisa caber sem rolar */

@@ -7,10 +7,11 @@
  */
 import { rotuloCarta } from '../../nucleo/cartas.js';
 import { nomeCamada } from '../../nucleo/rede.js';
-import { valorParaTransfer, podePassar, camadasDesfaziveis } from '../../nucleo/partida.js';
+import { valoresParaTransfer, podePassar, camadasDesfaziveis } from '../../nucleo/partida.js';
 import { Motor } from '../../motor/engine.js';
 import { Som } from '../../interface/som.js';
 import { confirmar, abrirPainel } from '../../interface/paineis.js';
+import { perguntarTransfer } from '../../interface/transfer.js';
 import { abrirRegras } from '../../interface/telas/regras.js';
 import { abrirGrimorio } from '../../interface/telas/grimorio.js';
 import { abrirAjudaDasAcoes } from '../../interface/telas/ajudaDasAcoes.js';
@@ -150,8 +151,8 @@ export const metodosDeEntrada = {
       return camadas ? 'Dropout: escolha no tabuleiro até onde desfazer, ou selecione antes as cartas que vão pagar (uma por camada).' + regra : 'Dropout: não há neurônio oculto na sua rede para desfazer.' + regra;
     }
     if (id === 'transfer') {
-      const v = valorParaTransfer(mao, eu);
-      return v ? 'Transfer learning: troca os quatro ' + v + ' da mão por quatro cartas do limbo. Uma vez por partida; não gasta a vez.' : 'Transfer learning precisa de quatro cartas iguais na mão (uma vez por partida).' + regra;
+      const vs = valoresParaTransfer(mao, eu);
+      return vs.length ? 'Transfer learning: pede a sua confirmação e troca quatro cartas iguais da mão (' + (vs.length > 1 ? 'você escolhe entre as quadras de ' + vs.join(' e ') : 'os quatro ' + vs[0]) + ') por quatro do limbo. Uma vez por partida; não gasta a vez.' : 'Transfer learning precisa de quatro cartas iguais na mão (uma vez por partida).' + regra;
     }
     if (id === 'passar') return podePassar(mao, eu) ? 'Passar: encerra a sua vez sem jogar.' + regra : 'Passar não está disponível: você ainda tem jogada.' + regra;
     return qtd || this.modo !== 'livre' ? 'Limpar a seleção e voltar ao começo da jogada (Esc).' : 'Nada selecionado.';
@@ -232,11 +233,23 @@ export const metodosDeEntrada = {
     this.redesenhar();
   },
 
-  /** Botão Transfer: troca as quatro cartas iguais da mão. */
+  /**
+   * Botão Transfer learning (issue #123): nunca troca sozinho. Abre a janela que mostra a quadra (ou
+   * cada uma, se houver mais de uma) e só troca a escolhida depois do "Trocar"; cancelar não gasta nada.
+   */
   fazerTransfer() {
     if (!this.tutorialPermite({ tipo: 'acao', id: 'transfer' })) return this.tutorialRecusa();
-    const eu = this.quemVe, valor = valorParaTransfer(this.mao, eu);
-    if (!valor) return;
+    const eu = this.quemVe, valores = valoresParaTransfer(this.mao, eu);
+    if (!valores.length) return;
+    const maoDoJogador = this.mao.jogadores[eu].mao;
+    const quadras = valores.map((valor) => ({ valor, cartas: maoDoJogador.filter((c) => c.valor === valor).slice(0, 4) }));
+    perguntarTransfer({ quadras, baralho: this.mao.config.baralho, aoTrocar: (valor) => this.trocarQuadra(valor) });
+  },
+
+  /** Confirmação do transfer learning: troca só as quatro cartas do valor escolhido, se ele ainda for válido. */
+  trocarQuadra(valor) {
+    const eu = this.quemVe;
+    if (!valoresParaTransfer(this.mao, eu).includes(valor)) return;
     const cartas = this.mao.jogadores[eu].mao.filter((c) => c.valor === valor).slice(0, 4).map((c) => c.id);
     this.executarJogada({ tipo: 'transfer', jogador: eu, cartas });
   },

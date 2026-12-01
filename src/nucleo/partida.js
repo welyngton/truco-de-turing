@@ -341,14 +341,22 @@ export function camadasDesfaziveis(mao, j) {
   return jogador.caminho.length - 1;
 }
 
-/** Valor que o jogador tem quatro vezes na mão (para transfer learning), ou null. */
-export function valorParaTransfer(mao, j) {
+/**
+ * Valores que o jogador tem quatro ou mais vezes na mão (cada um é uma quadra possível para o
+ * transfer learning), na ordem em que aparecem na mão. Vazio se o transfer já foi usado na partida.
+ * @returns {string[]}
+ */
+export function valoresParaTransfer(mao, j) {
   const jogador = mao.jogadores[j];
-  if (jogador.transferUsado) return null;
+  if (jogador.transferUsado) return [];
   const conta = {};
   for (const c of jogador.mao) conta[c.valor] = (conta[c.valor] || 0) + 1;
-  for (const valor in conta) if (conta[valor] >= 4) return valor;
-  return null;
+  return Object.keys(conta).filter((valor) => conta[valor] >= 4);
+}
+
+/** Primeiro valor que o jogador tem quatro vezes na mão (para dicas e para habilitar o botão), ou null. */
+export function valorParaTransfer(mao, j) {
+  return valoresParaTransfer(mao, j)[0] || null;
 }
 
 /**
