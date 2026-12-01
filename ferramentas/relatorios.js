@@ -40,7 +40,12 @@ const SUITES = {
 /** Roda uma suíte com os relatores JSON, JUnit e o resumo no terminal. */
 function rodarSuite(nome) {
   const suite = SUITES[nome];
-  const arquivos = readdirSync(caminho(suite.pasta)).filter((a) => a.endsWith('.test.js')).sort().map((a) => join(suite.pasta, a));
+  /* TESTES_SOMENTE / TESTES_EXCETO (nomes de arquivo separados por vírgula) escolhem uma parte da suíte de
+     interface: a CI roda os arquivos lentos cada um no seu job, sem disputar a máquina com os outros */
+  const lista = (v) => (v || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const somente = nome === 'interface' ? lista(process.env.TESTES_SOMENTE) : [], exceto = nome === 'interface' ? lista(process.env.TESTES_EXCETO) : [];
+  const arquivos = readdirSync(caminho(suite.pasta)).filter((a) => a.endsWith('.test.js')).filter((a) => (!somente.length || somente.includes(a)) && !exceto.includes(a)).sort().map((a) => join(suite.pasta, a));
+  if (!arquivos.length) throw new Error('Nenhum arquivo de teste de ' + nome + ' com TESTES_SOMENTE=' + (process.env.TESTES_SOMENTE || '') + ' e TESTES_EXCETO=' + (process.env.TESTES_EXCETO || ''));
   mkdirSync(join(saida, nome), { recursive: true });
   const env = {
     ...process.env,

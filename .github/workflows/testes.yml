@@ -4,6 +4,14 @@
 # performance, gera os relatórios (ferramentas/relatorios.js) e os publica como artefato do job
 # ("relatorios-de-testes"), com o resumo na página da execução.
 # O job "regras" testa firestore.rules no emulador do Firestore (testes/regras, precisa de Java).
+#
+# Os testes de interface mais lentos (mãos completas, ações da mesa, tutorial e sala online) rodam
+# cada um no seu job, "interface-lenta", em paralelo e cada um numa máquina só dele. Antes, todos
+# dividiam as 4 CPUs do job "testes" com as outras suítes: um teste de 10 s sozinho passava de 90 s,
+# os de temporização do toque e da sala online falhavam por carga e o job estourava os 45 minutos.
+# Esses jobs são independentes: não seguram o job "testes" nem a publicação (o Deploy só depende do
+# workflow "Versão"). Para um arquivo novo entrar num job próprio, acrescente-o à matriz abaixo; os
+# que não estão na lista ficam no job "testes" (TESTES_EXCETO).
 name: Testes
 
 on:
@@ -15,12 +23,21 @@ on:
 permissions:
   contents: read
 
+# um push novo no mesmo pull request cancela a execução anterior (na main nada é cancelado)
+concurrency:
+  group: testes-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # arquivos de testes/interface que rodam nos jobs "interface-lenta"
+  ARQUIVOS_LENTOS: acoes.test.js,partidas.test.js,online.test.js,tutorial.test.js
+
 jobs:
   testes:
     # o commit de versão do robô não precisa testar de novo
     if: github.event_name == 'pull_request' || !startsWith(github.event.head_commit.message, 'Versão ')
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +45,9 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - name: Testes e relatórios
+      - name: Testes e relatórios (sem os arquivos lentos de interface)
+        env:
+          TESTES_EXCETO: ${{ env.ARQUIVOS_LENTOS }}
         run: npm run relatorios
       - name: Resumo
         if: always()
@@ -37,6 +56,39 @@ jobs:
         if: always()
         with:
           name: relatorios-de-testes
+          path: relatorios/
+
+  interface-lenta:
+    if: github.event_name == 'pull_request' || !startsWith(github.event.head_commit.message, 'Versão ')
+    name: interface-lenta (${{ matrix.nome }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: acoes, arquivos: acoes.test.js }
+          - { nome: partidas, arquivos: partidas.test.js }
+          - { nome: online, arquivos: online.test.js }
+          - { nome: tutorial, arquivos: tutorial.test.js }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Testes de interface (${{ matrix.arquivos }})
+        env:
+          TESTES_SOMENTE: ${{ matrix.arquivos }}
+        run: node ferramentas/relatorios.js interface
+      - name: Resumo
+        if: always()
+        run: test -f relatorios/README.md && cat relatorios/README.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorios-interface-${{ matrix.nome }}
           path: relatorios/
 
   regras:
