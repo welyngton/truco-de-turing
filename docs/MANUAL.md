@@ -96,7 +96,7 @@ src/
     cartasDeTerreno.js        cartas de terreno (inspeção)
     mesas.js                  fundo da mesa de cada terreno
     avatares.js               retratos dos oponentes e dos jogadores
-    botoes.js                 botões e faíscas
+    botoes.js                 botões (paletas e cor de cada ação) e faíscas
     icones.js                 ícones SVG das conquistas
     retrato.js                retrato do professor em moldura medieval
   recursos/
@@ -205,6 +205,12 @@ jogada for inválida, lança erro e o estado não muda:
 O efeito de empilhar depende do tamanho final da pilha (`efeitoDoEmpilhamento`): 2 cartas = tunagem
 (própria rede) ou overfit (adversário); 3 = early stop; 4 = stack overflow. Dropout e transfer
 learning não gastam a vez. `jogadaParaND` e `jogadaParaTT` fazem a tradução nos dois sentidos.
+
+Na mesa, o botão Transfer learning nunca troca sozinho (issue #123): `valoresParaTransfer` lista cada
+valor com quatro ou mais cartas na mão e `perguntarTransfer` (`interface/transfer.js`) abre uma janela
+com a quadra em mini-cartas ("Troca estas 4 cartas por 4 do limbo") e os botões Trocar e Cancelar. Com
+mais de uma quadra, cada uma tem o seu Trocar e só a escolhida é trocada. Cancelar, clicar fora ou
+fechar não gasta o uso (uma vez por partida) nem a vez. Os bots escolhem sozinhos, pelo motor.
 
 ### 4.3 Eventos
 

@@ -48,7 +48,18 @@ Texturas dos botões da mesa e da faísca das explosões. São imagens próprias
 |---|---|---|
 | `desenharFaisca(S, cor)` | função (exportada) | Faísca radial (32x32 base) usada nas explosões de partículas, na cor pedida. |
 | `MARGEM_BOTAO` | constante (exportada) | Margem em volta do botão, reservada para a sombra. |
+| `PALETAS` | constante (exportada) | Paleta de cada variante de botão: quatro tons, do brilho do topo ao contorno (claro, médio, escuro, borda). Os três primeiros (`ouro`, `vinho`, `pedra`) são os de sempre; as outras oito (issue #124) são uma cor por ação da mesa, escolhidas para o rótulo passar de 4,5:1 de contraste e para as cores continuarem distintas entre si para quem tem deuteranopia, protanopia ou tritanopia (os dois critérios são conferidos em `testes/unidade/botoes-das-acoes.test.js`). |
+| `ROTULO_ESCURO` | constante | Rótulo escuro (para botões claros) e claro (para botões escuros) das variantes de ação. |
+| `COR_DO_ROTULO` | constante (exportada) | Cor do rótulo de cada variante: escuro nas claras e claro nas escuras (ver `PALETAS`). |
+| `COR_DO_ROTULO_APAGADO` | constante (exportada) | Cor do rótulo do botão apagado (sem jogada possível): a do truco e a das demais variantes. |
+| `COR_DA_ACAO` | constante (exportada) | Variante de cada ação da mesa (issue #124): uma cor por ação, para o jogador gravar cada função. O truco continua vinho. Os tons de verde, laranja, rubi, orquídea e turquesa lembram o contorno que destaca o alvo de cada ação no tabuleiro. A cor nunca é o único sinal: o rótulo continua no botão. |
+| `paradasDaPaleta(V)` | função | Paradas do degradê vertical de uma paleta de quatro tons: [posição de 0 a 1, cor]. O rótulo fica no meio, entre a 2ª e a 3ª. |
+| `paradasDoBotao(variante, estado = 'normal')` | função (exportada) | Paradas do degradê do botão de uma variante num estado (as mesmas que `desenharBotao` pinta). |
+| `luzDoFoco(variante)` | função | Quanto a paleta clareia no estado de foco (cursor em cima): pouco nos botões de rótulo claro, para ele não perder contraste. |
+| `paletaDoEstado(variante, estado)` | função (exportada) | Os quatro tons de um botão num estado: a paleta da variante; clareada no foco; e, apagado, um marrom escuro igual para todas as cores (o do truco é avermelhado). |
 | `desenharBotao(w, h, S, variante, estado)` | função (exportada) | Textura de um botão de w × h (base). |
+| `desenharSetaDeOrdem(ctx, cx, cy, h, w, paraCima)` | função | Seta de contorno escuro e miolo dourado, centrada em (cx, cy): `h` de altura, `w` de largura da ponta. |
+| `desenharIconeDeOrdem(l, a, S, estado)` | função (exportada) | Ícone do botão que ordena a mão (issue #162), de l × a (base), sem fundo: vai por cima de um botão de pedra. À esquerda as letras A e K (do Ás ao Rei), no meio duas setas (para cima e para baixo) e à direita a copa e a espada, os mesmos emblemas das cartas. tamanho (letras acesas, naipes apagados) ou por naipe (o contrário). |
 
 ## `src/arte/cartas.js`
 
@@ -273,20 +284,20 @@ Parte da CenaMesa: elementos fixos da tela (molduras dos painéis, colunas das c
 
 | Nome | Tipo | Descrição |
 |---|---|---|
-| `COR_ROTULO` | constante | Cor do rótulo de cada variante de botão. |
 | `TITULO_DO_DETALHE` | constante (exportada) | Título do painel que mostra a carta ampliada (o nome interno continua `inspecao`) e a largura que ele pode ocupar. |
 | `TEMPO_DE_SEGURAR` | constante | Quanto tempo (ms) o dedo precisa ficar no botão para mostrar a dica em vez de executar a ação. |
 | `desenharCenarioFixo()` | método | Molduras dos painéis laterais, divisórias e colunas das camadas com seus nomes. |
-| `criarBotao(x, y, l, a, rotulo, acao, opcoes = {})` | método | Cria um botão com textura própria e rótulo que se ajusta à largura. O objeto devolvido ganha `definirRotulo(texto)` e `habilitar(sim)`. Com `opcoes.dica`, o botão mostra uma dica flutuante (modo "dicas" ligado): ao passar o mouse, ou, no celular, ao segurar o botão apertado. Soltar depois de segurar não executa a ação, para que dê para ler a dica sem jogar sem querer. A ação roda ao soltar o toque/clique. `explicar`, quando dado, devolve o texto que aparece no quadro de instruções (painel esquerdo) enquanto o cursor está sobre o botão: o que a ação faria agora, antes de confirmar. |
+| `criarBotao(x, y, l, a, rotulo, acao, opcoes = {})` | método | Cria um botão com textura própria e rótulo que se ajusta à largura. O objeto devolvido ganha `definirRotulo(texto)` e `habilitar(sim)`. Com `opcoes.dica`, o botão mostra uma dica flutuante (modo "dicas" ligado): ao passar o mouse, ou, no celular, ao segurar o botão apertado. Soltar depois de segurar não executa a ação, para que dê para ler a dica sem jogar sem querer. A ação roda ao soltar o toque/clique. `explicar`, quando dado, devolve o texto que aparece no quadro de instruções (painel esquerdo) enquanto o cursor está sobre o botão: o que a ação faria agora, antes de confirmar. `variante` é uma chave de `PALETAS` (arte/botoes.js): ouro, vinho, pedra ou a cor de uma ação. |
 | `criarPaineis()` | método | Cria os textos, imagens e botões dos painéis. Ficam em `this.painel`. |
 | `criarTexto(x, y, s, estilo)` | método | Atalho para criar texto na fonte do corpo, já na profundidade dos painéis. |
 | `criarPainelEsquerdo(p)` | método | Painel esquerdo: detalhe da carta, limbo e cemitério (como pilhas), terreno e dica do turno. |
 | `criarPlacar(p)` | método | Placar (painel direito): título da mão e um bloco por jogador com avatar, nome, nível, situação, detalhes, tentos e soma da rede. Os blocos de cima são os adversários de quem está vendo; o dele fica por último. Com mais de 2 jogadores os blocos são compactos (ver `blocosDoPlacar` em layout.js). |
 | `criarBlocoCompacto(rx, y, rl, a)` | método | Bloco compacto do placar (mesas com 3 a 5 jogadores): avatar pequeno, nome, uma linha com a situação e a mão, e a soma à direita. Tem os mesmos campos do bloco grande, para que `atualizarBlocoDoJogador` sirva aos dois. |
 | `criarBotoesDeAcao(p)` | método | Botão de truco e a barra de ações: selecione cartas da mão e acendem só os botões das jogadas possíveis com elas; passar o cursor num botão explica o efeito no quadro de instruções antes de confirmar. Os botões ficam em `p.acoes[id]`; dropout, transfer e passar também em `p.botaoDropout`, `p.botaoTransfer` e `p.botaoPassar`. |
-| `criarBotoesDeOrdem(p)` | método | Botões "Tamanho" e "Naipe" à esquerda da mão (issue #127). Só mudam a ordem em que as cartas aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada. |
-| `ordenarMinhaMao(criterio)` | método | Clique num botão de ordem: escolhe o critério (crescente) ou, se já era o ativo, inverte a direção. |
-| `atualizarBotoesDeOrdem()` | método | Seta e destaque do critério ativo; os botões somem quando a mão não está à mostra. |
+| `criarBotaoDeOrdem(p)` | método | Botão único de ordem, à esquerda da mão (issues #127 e #162): o ícone traz as letras A e K, as setas e dois naipes. Cada toque alterna entre ordenar por tamanho e por naipe. Só muda a ordem em que as cartas aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada. |
+| `textoDaOrdem()` | método | O que o botão de ordem mostra no quadro de instruções: a ordem de agora e o que o próximo toque faz. |
+| `ordenarMinhaMao()` | método | Toque no botão de ordem: a primeira vez ordena por tamanho; depois alterna entre tamanho e naipe. |
+| `atualizarBotaoDeOrdem()` | método | Ícone do critério ativo; o botão some quando a mão não está à mostra. |
 | `atualizarChaves()` | método | Atualiza os rótulos das chaves (som, música e dicas) nas janelas REGRAS e MENU, se abertas. O botão REGRAS ganha uma estrela quando as dicas estão ligadas. |
 
 ## `src/cenas/mesa/desenho.js`
@@ -300,7 +311,7 @@ Parte da CenaMesa: desenhar o estado da mão na tela. Neurônios, mãos, placar,
 | `mostrarDica(texto)` | método | Mostra a dica do turno no rodapé do painel esquerdo. |
 | `redesenhar()` | método | Redesenha tudo a partir do estado: pontuações, alvos, neurônios, mãos e painéis. |
 | `repousarCarta(v)` | método | Garante que a carta da mesa está inteira e no lugar: opaca, na posição e na profundidade de descanso. Não mexe enquanto a distribuição ainda anima a carta; mantém por cima a que está sob o cursor. Rede de segurança contra qualquer animação interrompida no meio. |
-| `cartasNaOrdemDaMao(cartas)` | método | A mão na ordem de exibição escolhida nos botões Tamanho/Naipe (issue #127), ou como veio do jogo se nenhuma foi escolhida. Como é recalculada a cada desenho, jogar, comprar e o transfer learning mantêm a ordem; a seleção guarda ids de carta, então também sobrevive. |
+| `cartasNaOrdemDaMao(cartas)` | método | A mão na ordem de exibição escolhida no botão de ordem (issues #127 e #162), ou como veio do jogo se nenhuma foi escolhida. Como é recalculada a cada desenho, jogar, comprar e o transfer learning mantêm a ordem; a seleção guarda ids de carta, então também sobrevive. |
 | `desenharMaos()` | método | Desenha a mão do jogador de baixo (aberta) e a do de cima (versos). |
 | `posicaoDaMaoDeCima(k, n)` | método | Centro e largura do leque de cartas de um adversário no alto da mesa. |
 | `notaDaCartaDaMao(carta)` | método | Nota da inspeção para uma carta da mão: onde ela pode ser usada agora. |
@@ -386,7 +397,8 @@ Parte da CenaMesa: respostas a toques e cliques do jogador. Passar o cursor nos 
 | `aoClicarNaCarta(idCarta)` | método | Clique numa carta da mão: escolhe a carta de início, paga o dropout ou monta a seleção. |
 | `cancelarSelecao()` | método | Esc: limpa a seleção e sai do modo de dropout. |
 | `alternarDropout()` | método | Botão Dropout: entra ou sai do modo de escolher o alcance. |
-| `fazerTransfer()` | método | Botão Transfer: troca as quatro cartas iguais da mão. |
+| `fazerTransfer()` | método | Botão Transfer learning (issue #123): nunca troca sozinho. Abre a janela que mostra a quadra (ou cada uma, se houver mais de uma) e só troca a escolhida depois do "Trocar"; cancelar não gasta nada. |
+| `trocarQuadra(valor)` | método | Confirmação do transfer learning: troca só as quatro cartas do valor escolhido, se ele ainda for válido. |
 | `passarAVez()` | método | Botão Passar a vez. |
 | `abrirRegrasDaMesa()` | método | Botão REGRAS da mesa: como jogar, Livro de conceitos e a chave das dicas, numa janela só. |
 | `abrirAjudaDaMesa()` | método | Botão "?" da mesa: ajuda das ações, aberta na última ação explicada no quadro. |
@@ -403,8 +415,7 @@ Geometria da mesa e utilitários de texto que se ajusta ao espaço. Tudo em coor
 | `PAINEL_DIR` | constante (exportada) | Painel direito (placar, curva, registro e ações). |
 | `ESQ` | constante (exportada) | Posições verticais dentro do painel esquerdo, de cima para baixo. `pilha` é o tamanho das cartas do limbo e do cemitério. |
 | `DIR` | constante (exportada) | Posições verticais dentro do painel direito. Os blocos de placar ficam empilhados a partir de `blocos`, cada um com altura `alturaBloco`; o botão de truco fica logo acima das ações. |
-| `MAO_NA_MESA` | constante (exportada) | Mão do jogador de baixo e os botões "Tamanho" e "Naipe" que a ordenam (issue #127). Os botões ficam empilhados à esquerda da mão, numa coluna que a mão não ocupa: ela é centrada em `centro` e nunca passa de `larguraMax` de espaçamento entre a primeira e a última carta. |
-| `BOTOES_DE_ORDEM` | constante (exportada) | Os dois botões de ordem: [critério, rótulo]. |
+| `MAO_NA_MESA` | constante (exportada) | Mão do jogador de baixo e o botão único que a ordena (issues #127 e #162). O botão fica à esquerda da mão, numa coluna que a mão não ocupa: ela é centrada em `centro` e nunca passa de `larguraMax` de espaçamento entre a primeira e a última carta. `y` é o centro do botão. |
 | `NOME_DA_ACAO` | constante (exportada) | Nome de cada ação da barra, para dicas e explicações. |
 | `BARRA_DE_ACOES` | constante (exportada) | Ações da barra, na ordem: [id, rótulo, linha]. O id é o tipo de alvo (ver calcularAlvos) ou a ação. |
 | `blocosDoPlacar(n)` | função (exportada) | Posição dos blocos do placar. Com 2 jogadores, os dois blocos grandes de sempre; com mais, blocos compactos dividindo o mesmo espaço (do topo dos blocos até a curva de treino). |
@@ -833,6 +844,7 @@ Menu principal: apresentação do jogo, botões das telas e configuração da me
 | `BOTOES_DO_MENU` | constante (exportada) | Botões do menu inicial e o nome de cada um nas estatísticas de uso (evento `menu_clique`). |
 | `htmlDoMenu(opcoes)` | função | HTML do menu. |
 | `abrirMenu(app)` | função (exportada) | Abre o menu principal. |
+| `aplicarLimitesDoBaralho()` | função | Trava arquitetura e baralhos nos limites do baralho escolhido (Yin-yang) ou devolve o valor que o jogador tinha. |
 | `atualizarDicas()` | função | Atualiza descrições, listas dependentes e miniaturas conforme as escolhas. |
 | `lerEscolhas()` | função | Guarda as escolhas atuais na aplicação (as opções que não estão nesta tela continuam como estavam). |
 
@@ -899,6 +911,14 @@ Base dos painéis HTML sobrepostos ao canvas: abrir e fechar telas, avisos rápi
 | `confirmar(titulo, texto, botoes, opcoes = {})` | função (exportada) | Caixa de confirmação com botões. |
 | `mostrarDicaFlutuante(titulo, html, alvo)` | função (exportada) | Mostra uma dica no estilo do Livro de conceitos ao lado de um elemento da mesa (botão, carta). Fica à esquerda do retângulo quando há espaço; senão, acima ou abaixo. |
 | `esconderDicaFlutuante()` | função (exportada) | Esconde a dica flutuante, se houver. |
+
+## `src/interface/seloDaAcao.js`
+
+Selo com o nome de uma ação nas cores do botão dela na mesa (issue #125): a ajuda das ações e a aba Ações das regras mostram o nome assim, para o jogador ligar o botão à explicação.
+
+| Nome | Tipo | Descrição |
+|---|---|---|
+| `seloDaAcao(id, texto)` | função (exportada) | HTML do nome de uma ação num selo com o degradê e a cor de rótulo do botão dela. Ações sem botão colorido (como "Avançar") saem como texto simples. |
 
 ## `src/interface/som.js`
 
@@ -1070,6 +1090,16 @@ Tela "Sobre", em duas abas (issue #134): "O jogo" (a logo, a versão, a discipli
 | `cartaoDaPessoa(pessoa)` | função | Cartão de uma pessoa da equipe: retrato (foto em moldura ou iniciais), nome, papel e mini currículo, se houver. |
 | `abrirSobre(abaInicial = 'jogo')` | função (exportada) | Abre a tela "Sobre". |
 
+## `src/interface/transfer.js`
+
+Janela de confirmação do transfer learning (issue #123): mostra a quadra (ou cada quadra, se houver mais de uma) em mini-cartas e só troca depois que o jogador escolhe "Trocar". Cancelar, clicar fora ou voltar não gasta o uso do transfer nem a vez.
+
+| Nome | Tipo | Descrição |
+|---|---|---|
+| `miniaturas` | constante | Mini-cartas já desenhadas (endereço da imagem por baralho e carta), para não redesenhar a cada abertura. |
+| `miniaturaDaCarta(carta, baralho)` | função | Endereço da imagem da carta no tamanho da janela, desenhada na primeira vez. Vazio se o desenho falhar. |
+| `perguntarTransfer({ quadras, baralho, aoTrocar })` | função (exportada) | Abre a janela de confirmação do transfer learning. `cartas` são as 4 cartas que seriam trocadas em cada quadra; `aoTrocar` recebe o valor escolhido. |
+
 ## `src/motor/bot.js`
 
 Motor - oponentes artificiais Guloso: escolhe a jogada de melhor ganho imediato (sem olhar adiante). Monte Carlo: simula partidas aleatorias para cada jogada e escolhe a de maior taxa de vitoria. A informacao oculta e sorteada a cada simulacao (determinizacao). Com mais de 2 jogadores, a margem e medida contra o melhor rival.
@@ -1214,7 +1244,8 @@ Uma mão do jogo, vista pela interface do Truco de Turing e jogada pelo motor. E
 | `efeitoDoEmpilhamento(mao, j, neuronio, n)` | função (exportada) | Efeito de empilhar `n` cartas no neurônio, pelo tamanho final da pilha: 2 = tunagem (própria) ou overfit (adversário); 3 = early stop; 4 = stack overflow. |
 | `podeEmpilhar(mao, j, idNeuronio, idsCartas)` | função (exportada) | Diz se o jogador pode empilhar essas cartas da mão nesse neurônio (quem decide é o motor). |
 | `camadasDesfaziveis(mao, j)` | função (exportada) | Quantas camadas ocultas o jogador pode desfazer com dropout. |
-| `valorParaTransfer(mao, j)` | função (exportada) | Valor que o jogador tem quatro vezes na mão (para transfer learning), ou null. |
+| `valoresParaTransfer(mao, j)` | função (exportada) | Valores que o jogador tem quatro ou mais vezes na mão (cada um é uma quadra possível para o transfer learning), na ordem em que aparecem na mão. Vazio se o transfer já foi usado na partida. |
+| `valorParaTransfer(mao, j)` | função (exportada) | Primeiro valor que o jogador tem quatro vezes na mão (para dicas e para habilitar o botão), ou null. |
 | `podePassar(mao, j)` | função (exportada) | Passar a vez: só quem teve a rede interrompida por early stop e ainda tem cartas (atacar não é obrigatório), ou quem não tem nenhuma outra jogada que gaste a vez. |
 | `jogadasLegais(mao, j, opcoes = {})` | função (exportada) | Lista as jogadas legais do jogador, geradas pelo motor. |
 | `idsNoMotor(mao, j, ids)` | função | Ids do motor das cartas da mão do jogador, a partir dos ids da interface. |

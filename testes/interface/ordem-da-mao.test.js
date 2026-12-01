@@ -63,7 +63,8 @@ describe('botão de ordem da mão', () => {
       assert.deepEqual(await naCena(pagina, 'return cena.cartasDaMao.filter((i) => i.yBase < 640).map((i) => i.idCarta.split("#")[0])'), ['5C'], 'e a carta continua levantada');
       await naCena(pagina, 'cena.selecao = [];');
       await apertar(pagina, 'botaoTransfer');
-      await esperarCena(pagina, 'return cena.mao.jogadores[0].transferUsado');
+      await pagina.locator('.janela-transfer [data-trocar]').click();
+      await esperarCena(pagina, 'return cena.mao.jogadores[0].transferUsado && !cena.ocupada && cena.ehVezDoHumano()');
       const tela = await naTela(pagina), mao = await naMao(pagina);
       assert.equal(tela.length, mao.length);
       const valores = tela.map((id) => id.slice(0, -1));

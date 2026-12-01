@@ -77,4 +77,18 @@ describe('tela Sobre em abas', () => {
       assert.deepEqual(jogo.erros, []);
     } finally { await jogo.fechar(); }
   });
+
+  it('as inspirações citadas incluem UNO e Yu-Gi-Oh! (issue #136) e não citam o SGT Aprígio', async () => {
+    const jogo = await abrirJogo(servidor.url, { consulta: '?res=1' });
+    const { pagina } = jogo;
+    try {
+      await esperarMenu(pagina);
+      await pagina.click('#m-sobre');
+      await pagina.waitForSelector('.folha.sobre');
+      const texto = await pagina.locator('.sobre li', { hasText: 'Inspirações citadas' }).textContent();
+      assert.equal(texto, 'Inspirações citadas: TensorFlow Playground, Balatro, Magic: The Gathering, Geometry Dash, UNO e Yu-Gi-Oh!.');
+      assert.doesNotMatch(await folha(pagina).textContent(), /Apr[ií]gio/i);
+      assert.deepEqual(jogo.erros, []);
+    } finally { await jogo.fechar(); }
+  });
 });

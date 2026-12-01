@@ -10,6 +10,7 @@ import { BARALHOS } from '../nucleo/baralhos.js';
 import { TERRENOS } from '../nucleo/terrenos.js';
 import { OPONENTES } from '../nucleo/oponentes/index.js';
 import { ARQUITETURAS, tamanhosDaMesa } from '../nucleo/rede.js';
+import { LIMITES_DO_BARALHO } from '../nucleo/partida.js';
 import { normalizarOpcoes } from '../aplicacao.js';
 import { desenharVerso } from '../arte/versos.js';
 import { desenharMesa } from '../arte/mesas.js';
@@ -112,6 +113,7 @@ function htmlDoMenu(opcoes) {
     '<div class="campo"><label for="m-baralhos">Baralhos</label><select id="m-baralhos">' + opcoesHtml(ESCOLHAS_BARALHOS, opcoes.baralhos) + '</select></div>' +
     '</div>' +
     '<div class="dica dica-da-mesa" id="m-mesa-dica"></div>' +
+    '<div class="dica aviso-limite" id="m-limite-dica" hidden></div>' +
     '<div class="campo"><label for="m-baralho">Baralho</label><div class="campo-linha"><select id="m-baralho">' + opcoesHtml(BARALHOS, opcoes.baralho) + '</select><span class="miniatura verso" id="m-baralho-img"></span></div><div class="dica" id="m-baralho-dica"></div></div>' +
     '<div class="campo"><label for="m-terreno">Terreno</label><div class="campo-linha"><select id="m-terreno">' + opcoesHtml(TERRENOS, opcoes.terreno) + '</select><span class="miniatura mesa" id="m-terreno-img"></span></div><div class="dica" id="m-terreno-dica"></div></div>' +
     '<div class="campos-duplos">' +
@@ -134,8 +136,24 @@ export function abrirMenu(app) {
   /* "Livro de conceitos" é o rótulo mais longo: em telas estreitas a fonte dos botões encolhe até o texto caber */
   ajustarFontesDosBotoes(elemento, '.menu-acoes .botao');
 
+  /* escolhas livres do jogador para arquitetura e baralhos: valem quando o baralho não impõe limites (issue #131) */
+  const livres = { arquitetura: app.opcoes.arquitetura, baralhos: app.opcoes.baralhos };
+  /** Trava arquitetura e baralhos nos limites do baralho escolhido (Yin-yang) ou devolve o valor que o jogador tinha. */
+  function aplicarLimitesDoBaralho() {
+    const limites = LIMITES_DO_BARALHO[campo('m-baralho').value];
+    const travado = !!limites;
+    if (!travado) { livres.arquitetura = campo('m-arquitetura').disabled ? livres.arquitetura : campo('m-arquitetura').value; livres.baralhos = campo('m-baralhos').disabled ? livres.baralhos : Number(campo('m-baralhos').value); }
+    campo('m-arquitetura').value = travado ? limites.arquitetura : livres.arquitetura;
+    campo('m-baralhos').value = String(travado ? limites.baralhos : livres.baralhos);
+    campo('m-arquitetura').disabled = campo('m-baralhos').disabled = travado;
+    const aviso = campo('m-limite-dica');
+    aviso.hidden = !travado;
+    aviso.textContent = travado ? BARALHOS[campo('m-baralho').value].nome + ' só joga com 1 baralho e rede curta, até existirem coringas para equilibrar.' : '';
+  }
+
   /** Atualiza descrições, listas dependentes e miniaturas conforme as escolhas. */
   function atualizarDicas() {
+    aplicarLimitesDoBaralho();
     const n = Number(campo('m-jogadores').value);
     /* humanos: de 1 até o número de jogadores */
     const humanos = Math.min(n, Number(campo('m-humanos').value) || 1);
@@ -168,7 +186,7 @@ export function abrirMenu(app) {
       oponente: campo('m-oponente').value, baralho: campo('m-baralho').value, terreno: campo('m-terreno').value,
       inicio: campo('m-inicio').value, alvo: Number(campo('m-partida').value),
       jogadores: Number(campo('m-jogadores').value), humanos: Number(campo('m-humanos').value),
-      arquitetura: campo('m-arquitetura').value, baralhos: Number(campo('m-baralhos').value),
+      arquitetura: livres.arquitetura, baralhos: livres.baralhos,
     });
     app.salvarOpcoes();
   }

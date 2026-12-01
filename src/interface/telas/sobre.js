@@ -44,7 +44,7 @@ export function abrirSobre(abaInicial = 'jogo') {
       '<li>Ações com a mão: tunagem, overfit, early stop, stack overflow, dropout (o GatoNet) e transfer learning. Entrada e saída são imunes.</li>' +
       '<li>Desempates em cascata e três formas de decidir quem começa.</li>' +
       '<li>Extensões propostas: baralhos com efeitos (truco, fraternidade, yin-yang, Power Bee-Ai), terrenos (montanha, pântano, oceano), coringas e conquistas em graduações de bronze a antimatéria.</li>' +
-      '<li>Inspirações citadas: TensorFlow Playground, Balatro, Magic: The Gathering e Geometry Dash.</li>' +
+      '<li>Inspirações citadas: TensorFlow Playground, Balatro, Magic: The Gathering, Geometry Dash, UNO e Yu-Gi-Oh!.</li>' +
       '</ul>' +
       '<h3>Estatísticas de uso</h3>' +
       '<p>' + TEXTO_DAS_ESTATISTICAS + '</p>' +
