@@ -2,6 +2,10 @@
 
 Cada merge na `main` gera uma versão nova (ver `ferramentas/versionar.js`).
 
+## 2.23.5 — 2026-11-30
+
+- Teste do ícone de ordem: não depender de fonte instalada ([#170](https://github.com/welyngton/truco-de-turing/pull/170), por [@welyngton](https://github.com/welyngton))
+
 ## 2.23.4 — 2026-11-30
 
 - #123: transfer learning pede confirmação e deixa escolher qual quadra trocar ([#164](https://github.com/welyngton/truco-de-turing/pull/164), por [@welyngton](https://github.com/welyngton))

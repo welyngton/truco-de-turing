@@ -279,7 +279,7 @@ a.botao { display: inline-block; text-decoration: none; text-align: center; }
 .conquista small { display: block; font-family: var(--fonte-interface); font-size: 13px; color: #5a4630; line-height: 1.3; }
 .conquista .graduacao { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #6b1a22; font-weight: 700; }
 .conquistas-atalhos { margin: 8px 0 4px; flex-wrap: wrap; }
-.estatisticas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 28px; max-height: 62vh; overflow: auto; padding-right: 4px; }
+.estatisticas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 28px; max-height: 62vh; overflow: auto; padding-right: 18px; }
 .estatisticas-secao h3 { margin-top: 14px; border-bottom: 2px solid rgba(107, 26, 34, 0.25); padding-bottom: 3px; }
 .estatisticas-secao dl { margin: 6px 0 0; }
 .estatisticas-secao dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dotted rgba(60, 40, 20, 0.25); font-size: 14.5px; }
@@ -560,6 +560,8 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
 .cartao-acao p { font-size: 14.5px; }
 .cartao-acao .em-ml { border-left: 4px solid var(--azul); background: rgba(74, 163, 223, 0.1); padding: 8px 10px; border-radius: 0 8px 8px 0; }
 .cartao-acao h3 { display: flex; align-items: center; gap: 8px; }
+/* nome da ação nas cores do botão dela na mesa (issue #125) */
+.selo-acao { display: inline-block; padding: 1px 12px; border: 1.5px solid #0b0907; border-radius: 8px; font-weight: 700; line-height: 1.45; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 1px 0 rgba(0, 0, 0, 0.3); }
 .cartao-acao .icone-acao { display: inline-flex; width: 34px; height: 34px; flex: none; }
 .cartao-acao .icone-acao svg { width: 100%; height: 100%; }
 
@@ -2551,7 +2553,7 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
     { id: "doismais", nome: "2 + 2 = ?", descricao: "Perca uma m\xE3o em que ambos os jogadores sofreram early stop ou stack overflow.", graduacao: "antimateria", teste: (c) => c.completa && !c.venceu && c.mao.estadoMotor.nets.every((rede2) => PARADAS.includes(rede2.reason)) },
     { id: "virada", nome: "Rede da virada, rede do amor", descricao: "Ven\xE7a uma m\xE3o revertendo uma desvantagem de 60 pontos ou mais no placar.", graduacao: "antimateria", teste: (c) => c.venceu && maiorDesvantagem(c) >= 60 },
     /* conquista final (CONQUISTA_FINAL), sempre a última da lista: a Aplicacao a concede logo depois da última que faltava */
-    { id: "convergencia", nome: "Converg\xEAncia global", descricao: "Desbloqueie todas as outras conquistas. Em homenagem ao prof. Peng Yaohao.", graduacao: "singularidade", teste: (c) => {
+    { id: "convergencia", nome: "Converg\xEAncia global", descricao: "Desbloqueie todas as outras conquistas e d\xEA orgulho para o professor Peng!", graduacao: "singularidade", teste: (c) => {
       const { feitas, total } = progressoDaFinal(c.progresso.desbloqueadas);
       return feitas === total;
     } }
@@ -3804,7 +3806,7 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
   }
 
   // src/versao.js
-  var VERSAO = "2.23.4";
+  var VERSAO = "2.23.5";
   var DATA_DA_VERSAO = "2026-11-30";
 
   // src/aplicacao.js
@@ -7703,8 +7705,23 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
     aco: ROTULO_CLARO,
     areia: ROTULO_ESCURO
   };
+  var COR_DO_ROTULO_APAGADO = { vinho: "#a77a7a", padrao: "#8c7f63" };
+  var COR_DA_ACAO = {
+    tunagem: "verde",
+    overfit: "laranja",
+    earlystop: "rubi",
+    stackoverflow: "orquidea",
+    dropout: "turquesa",
+    transfer: "indigo",
+    passar: "aco",
+    limpar: "areia",
+    truco: "vinho"
+  };
   function paradasDaPaleta(V) {
     return [[0, V[0]], [0.12, V[1]], [0.75, V[2]], [1, V[3]]];
+  }
+  function paradasDoBotao(variante, estado2 = "normal") {
+    return paradasDaPaleta(paletaDoEstado(PALETAS[variante] ? variante : "ouro", estado2));
   }
   function luzDoFoco(variante) {
     return COR_DO_ROTULO[variante] === ROTULO_CLARO ? 0.06 : 0.18;
@@ -7748,6 +7765,54 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
     ctx.strokeStyle = estado2 === "inativo" ? "rgba(217,178,96,.22)" : "rgba(255,255,255,.45)";
     caminhoArredondado(ctx, x + 1.6, y + 1.6, w - 3.2, h - 3.2, r - 1.5);
     ctx.stroke();
+    return o.c;
+  }
+  function desenharSetaDeOrdem(ctx, cx, cy, h, w, paraCima) {
+    const t = h / 2, base = -t + h * 0.46, haste = w * 0.38;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (!paraCima) ctx.scale(1, -1);
+    ctx.beginPath();
+    ctx.moveTo(0, -t);
+    ctx.lineTo(w / 2, base);
+    ctx.lineTo(haste / 2, base);
+    ctx.lineTo(haste / 2, t);
+    ctx.lineTo(-haste / 2, t);
+    ctx.lineTo(-haste / 2, base);
+    ctx.lineTo(-w / 2, base);
+    ctx.closePath();
+    ctx.fillStyle = degradeLinear(ctx, 0, -t, 0, t, [[0, "#fff1bf"], [0.5, "#e2bb5c"], [1, "#a3741f"]]);
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#140d06";
+    ctx.stroke();
+    ctx.restore();
+  }
+  function desenharIconeDeOrdem(l, a, S, estado2) {
+    const o = criarTela(l, a, S || 1), ctx = o.ctx;
+    const cima = a * 0.27, baixo = a * 0.73, xLetras = l * 0.2, xNaipes = l * 0.8;
+    const luzDasLetras = estado2 === "naipe" ? 0.5 : estado2 === "tamanho" ? 1 : 0.8;
+    const luzDosNaipes = estado2 === "tamanho" ? 0.5 : estado2 === "naipe" ? 1 : 0.8;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.font = "900 21px Cinzel, Georgia, serif";
+    ctx.globalAlpha = luzDasLetras;
+    for (const [letra, y] of [["A", cima], ["K", baixo]]) {
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "#140d06";
+      ctx.strokeText(letra, xLetras, y + 1);
+      ctx.fillStyle = degradeLinear(ctx, 0, y - 10, 0, y + 10, [[0, "#fff1bf"], [1, "#e2bb5c"]]);
+      ctx.fillText(letra, xLetras, y + 1);
+    }
+    ctx.globalAlpha = 0.95;
+    desenharSetaDeOrdem(ctx, l * 0.42, a / 2, a * 0.62, 11, true);
+    desenharSetaDeOrdem(ctx, l * 0.58, a / 2, a * 0.62, 11, false);
+    ctx.globalAlpha = luzDosNaipes;
+    desenharEmblema(ctx, "copa", xNaipes, cima - 2, 30, 0, { sombra: false });
+    desenharEmblema(ctx, "espada", xNaipes, baixo, 30, 0, { sombra: false });
+    ctx.globalAlpha = 1;
     return o.c;
   }
 
@@ -8796,6 +8861,14 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
     return DICAS_GERAIS.find((d) => !recentes.includes(d.id)) || DICAS_GERAIS[0];
   }
 
+  // src/interface/seloDaAcao.js
+  function seloDaAcao(id, texto) {
+    const variante = COR_DA_ACAO[id];
+    if (!variante) return escaparHtml(texto);
+    const degrade = paradasDoBotao(variante).map(([posicao, cor]) => cor + " " + Math.round(posicao * 100) + "%").join(", ");
+    return '<span class="selo-acao" data-cor="' + variante + '" style="background:linear-gradient(180deg,' + degrade + ");color:" + COR_DO_ROTULO[variante] + '">' + escaparHtml(texto) + "</span>";
+  }
+
   // src/conteudo/figurasDaBiblioteca.js
   var TINTA2 = "#2b1608";
   var VINHO = "#6b1a22";
@@ -9012,7 +9085,7 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
   function abrirAjudaDasAcoes(app, idInicial) {
     const cartoes = ACOES_DA_AJUDA.map((a) => {
       const m = doMotor(a.motor);
-      return '<article class="cartao-acao" data-acao="' + a.id + '"' + (a.id === idInicial ? ' aria-current="true"' : "") + "><h3>" + (ICONES_DAS_ACOES[a.id] ? '<span class="icone-acao">' + ICONES_DAS_ACOES[a.id] + "</span>" : "") + escaparHtml(a.nome) + "</h3><p><b>Regra:</b> " + escaparHtml(m.rule || a.resumo) + '</p><p class="quando"><b>Quando acende:</b> ' + escaparHtml(a.quando) + "</p>" + (m.ml ? '<p class="em-ml"><b>Em machine learning:</b> ' + escaparHtml(m.ml) + "</p>" : "") + '<button class="botao discreto" data-verbete="' + a.verbete + '">Aprender mais</button></article>';
+      return '<article class="cartao-acao" data-acao="' + a.id + '"' + (a.id === idInicial ? ' aria-current="true"' : "") + "><h3>" + (ICONES_DAS_ACOES[a.id] ? '<span class="icone-acao">' + ICONES_DAS_ACOES[a.id] + "</span>" : "") + seloDaAcao(a.id, a.nome) + "</h3><p><b>Regra:</b> " + escaparHtml(m.rule || a.resumo) + '</p><p class="quando"><b>Quando acende:</b> ' + escaparHtml(a.quando) + "</p>" + (m.ml ? '<p class="em-ml"><b>Em machine learning:</b> ' + escaparHtml(m.ml) + "</p>" : "") + '<button class="botao discreto" data-verbete="' + a.verbete + '">Aprender mais</button></article>';
     }).join("");
     const html = '<div class="folha larga ajuda-acoes"><button class="fechar-x" data-fechar aria-label="Fechar">\xD7</button><h2>Ajuda das a\xE7\xF5es</h2><p>Selecione cartas da m\xE3o e acendem s\xF3 os bot\xF5es das jogadas poss\xEDveis. Cada cart\xE3o traz a regra, quando o bot\xE3o acende e o conceito de redes neurais por tr\xE1s da jogada.</p><div class="cartoes-acao">' + cartoes + '</div><div class="linha fim" style="margin-top:14px"><button class="botao" data-fechar>Voltar</button></div></div>';
     const painel = abrirPainel(html, { fechaAoClicarFora: true });
@@ -9043,7 +9116,7 @@ button.link { background: none; border: 0; padding: 0; color: #6b1a22; text-deco
   var COMO_JOGAR = '<p>De 2 a 5 jogadores disputam quem constr\xF3i a rede neural de maior soma. Cada coluna da mesa \xE9 uma <b>camada</b> e cada carta virada \xE9 um <b>neur\xF4nio</b>. A sua rede liga a camada de <b>entrada</b> \xE0 de <b>sa\xEDda</b> com um neur\xF4nio por camada, e cada rede tem a sua cor: a sua \xE9 <span class="selo azul">azul</span>.</p><h3>A mesa</h3><ul><li>Um baralho de 52 cartas, sem coringas (o menu deixa jogar com at\xE9 3 baralhos). Na arquitetura padr\xE3o ficam viradas 3 cartas na entrada, 5 em cada uma das 5 camadas ocultas e 4 na sa\xEDda; cada jogador al\xE9m do segundo acrescenta um neur\xF4nio por camada. O menu tem tamb\xE9m as arquiteturas curta, profunda e larga.</li><li>Cada jogador recebe 5 cartas na m\xE3o por baralho (10 no baralho Truco, que usa 2). Elas <b>n\xE3o s\xE3o repostas</b>: s\xE3o toda a sua muni\xE7\xE3o na m\xE3o.</li><li>As que sobram v\xE3o para o <b>limbo</b> sem ningu\xE9m ver (ru\xEDdo). S\xF3 voltam por transfer learning. Carta que vai para o <b>cemit\xE9rio</b> n\xE3o volta.</li><li>Entrada e sa\xEDda s\xE3o imunes: as a\xE7\xF5es com cartas s\xF3 valem nas camadas ocultas.</li></ul><h3>Quem come\xE7a</h3><p>Por padr\xE3o, cada jogador revela uma carta da m\xE3o e a mais forte come\xE7a (\xC1s, K, Q, J, 10 \u2026 2; no empate, o naipe: espadas, copas, paus, ouros). A carta revelada vai para o cemit\xE9rio; revele uma que voc\xEA n\xE3o pretende usar. O menu tamb\xE9m tem "revela e volta para a m\xE3o" e o sorteio.</p><h3>Sua vez</h3><p>O movimento normal \xE9 <b>avan\xE7ar</b>: clique num neur\xF4nio virado da pr\xF3xima camada da sua rede (eles ficam destacados). Ele \xE9 revelado e passa a ser seu; cada neur\xF4nio pertence a um s\xF3 jogador e as redes podem se cruzar. Em vez de avan\xE7ar, voc\xEA pode usar cartas da m\xE3o numa a\xE7\xE3o (aba A\xE7\xF5es).</p><p>Enquanto a sua rede estiver aberta voc\xEA \xE9 obrigado a jogar. <b>Passar</b> s\xF3 existe para quem teve a rede interrompida por early stop (do rival ou aplicado em si) e ainda tem cartas, ou para quem n\xE3o tem nenhuma jogada.</p><h3>Fim da m\xE3o e desempates</h3><p>Uma rede termina quando chega \xE0 sa\xEDda, quando sofre early stop ou stack overflow, ou quando n\xE3o sobra neur\xF4nio livre na pr\xF3xima camada. A m\xE3o acaba quando todas as redes terminam ou ningu\xE9m mais tem jogada. Vence a maior soma. No empate: menos dropouts; depois a maior soma das melhores cartas da m\xE3o; depois a carta mais alta da m\xE3o; depois o naipe dela; por fim, quem jogou primeiro. Nunca termina empatado.</p><h3>Truco</h3><p>Entre 2 jogadores, na partida at\xE9 12 tentos, cada m\xE3o vale 1. Na sua vez, pe\xE7a <b>TRUCO</b> (3). O outro aceita, corre (voc\xEA leva o valor atual) ou aumenta: SEIS, NOVE, DOZE. Com algu\xE9m a um tento da vit\xF3ria \xE9 <b>m\xE3o de onze</b> e ningu\xE9m truca. Com 3 ou mais jogadores o truco fica desligado e cada m\xE3o vale 1 tento.</p>';
   var PONTUACAO = '<table class="tabela-partida"><thead><tr><th>Carta</th><th>Pontos</th></tr></thead><tbody><tr><td>2 a 10</td><td>o n\xFAmero da carta</td></tr><tr><td>\xC1s</td><td>11</td></tr><tr><td>J, Q e K sozinhos</td><td>0</td></tr></tbody></table><h3>Figuras</h3><p>Figuras iguais em camadas vizinhas formam uma sequ\xEAncia, e as cartas empilhadas por tunagem contam nela. Cada figura da sequ\xEAncia vale 10:</p><table class="tabela-partida"><tbody><tr><td>Par (K e K lado a lado)</td><td>20</td></tr><tr><td>Trio</td><td>30</td></tr><tr><td>Quadra</td><td>a rede inteira vale 0 (<b>vanishing gradient</b>)</td></tr></tbody></table><p>Exemplo: a rede 8-K-K-3 vale 8 + 20 + 3 = 31. Com uma tunagem num dos Reis ela tem tr\xEAs Reis e soma 8 + (trio de Reis 30) + 3 = <b>41</b>. Tunar os dois Reis formaria uma quadra e zeraria a rede.</p><h3>Tunagem</h3><p>Cada carta empilhada no seu neur\xF4nio soma o valor dela \xE0 rede: um 6 sobre um 6 passa a valer 12. O selo \u26A1 mostra quantas cartas foram empilhadas, e o chip no canto de cada neur\xF4nio mostra quanto ele vale agora.</p><h3>Placar</h3><p>Clique no placar, \xE0 direita da mesa, para ver a soma de cada rede camada por camada, e no registro para ver todas as jogadas da m\xE3o. Baralhos e terrenos mudam a pontua\xE7\xE3o (pr\xF3xima aba).</p>';
   function abaDeAcoes() {
-    return '<p>Selecione cartas da m\xE3o e acendem s\xF3 os bot\xF5es das jogadas poss\xEDveis com elas; passe o cursor num bot\xE3o para ler o efeito antes de confirmar. A carta usada precisa ter o mesmo valor da carta da mesa (o naipe n\xE3o importa), sempre sobre o \xFAltimo neur\xF4nio oculto de uma rede. As cartas usadas v\xE3o para o cemit\xE9rio.</p><table class="tabela-partida"><tbody>' + ACOES_DA_AJUDA.map((a) => "<tr><td><b>" + escaparHtml(a.nome) + "</b></td><td>" + escaparHtml(a.resumo) + "</td></tr>").join("") + '</tbody></table><div class="linha" style="margin-top:12px"><button class="botao" id="r-ajuda-acoes">Ajuda de cada a\xE7\xE3o</button></div>';
+    return '<p>Selecione cartas da m\xE3o e acendem s\xF3 os bot\xF5es das jogadas poss\xEDveis com elas; passe o cursor num bot\xE3o para ler o efeito antes de confirmar. A carta usada precisa ter o mesmo valor da carta da mesa (o naipe n\xE3o importa), sempre sobre o \xFAltimo neur\xF4nio oculto de uma rede. As cartas usadas v\xE3o para o cemit\xE9rio.</p><table class="tabela-partida"><tbody>' + ACOES_DA_AJUDA.map((a) => "<tr><td><b>" + seloDaAcao(a.id, a.nome) + "</b></td><td>" + escaparHtml(a.resumo) + "</td></tr>").join("") + '</tbody></table><div class="linha" style="margin-top:12px"><button class="botao" id="r-ajuda-acoes">Ajuda de cada a\xE7\xE3o</button></div>';
   }
   function abaDeExtensoes() {
     const baralhos = Object.entries(BARALHOS).map(([chave, b]) => '<div class="extensao"><div class="extensao-arte" data-baralho="' + chave + '"></div><div><b>' + escaparHtml(b.nome) + "</b><p>" + escaparHtml(b.resumo) + "</p></div></div>").join("");
@@ -10981,8 +11054,7 @@ export default function (Motor) {
     alturaAcao: 46
   };
   var MAO_NA_MESA = { centro: 650, larguraMax: 560 };
-  var ORDEM_DA_MAO = { x: 300, l: 74, a: 44, ys: [610, 662], folga: 8 };
-  var BOTOES_DE_ORDEM = [["tamanho", "Tamanho"], ["naipe", "Naipe"]];
+  var ORDEM_DA_MAO = { x: 298, y: 636, l: 84, a: 70, folga: 8 };
   var NOME_DA_ACAO = {
     tunagem: "Tunagem",
     overfit: "Overfit",
@@ -11077,7 +11149,6 @@ export default function (Motor) {
   }
 
   // src/cenas/mesa/cenario.js
-  var COR_ROTULO = { ouro: "#2a1606", vinho: "#fff0e0", pedra: "#f6ecd6" };
   var TITULO_DO_DETALHE = "DETALHE DA CARTA";
   var LARGURA_DO_TITULO_DO_DETALHE = PAINEL_ESQ.l - 24;
   var TEMPO_DE_SEGURAR = 450;
@@ -11127,7 +11198,8 @@ export default function (Motor) {
      * para que dê para ler a dica sem jogar sem querer. A ação roda ao soltar o toque/clique.
      * `explicar`, quando dado, devolve o texto que aparece no quadro de instruções (painel
      * esquerdo) enquanto o cursor está sobre o botão: o que a ação faria agora, antes de confirmar.
-     * @param {{variante?: 'ouro'|'vinho'|'pedra', tamanho?: number, dica?: string, explicar?: () => string}} [opcoes]
+     * `variante` é uma chave de `PALETAS` (arte/botoes.js): ouro, vinho, pedra ou a cor de uma ação.
+     * @param {{variante?: string, tamanho?: number, dica?: string, explicar?: () => string}} [opcoes]
      */
     criarBotao(x, y, l, a, rotulo, acao, opcoes = {}) {
       const variante = opcoes.variante || "ouro";
@@ -11139,7 +11211,7 @@ export default function (Motor) {
       const botao = this.add.container(x, y).setDepth(8);
       const fundo = this.add.image(0, 0, textura("normal")).setDisplaySize(l + MARGEM_BOTAO * 2, a + MARGEM_BOTAO * 2);
       const tamanho = opcoes.tamanho || 14;
-      const texto = this.add.text(0, -0.5, rotulo, { fontFamily: FONTES.titulo, fontStyle: "700", fontSize: tamanho + "px", color: COR_ROTULO[variante], align: "center" }).setOrigin(0.5);
+      const texto = this.add.text(0, -0.5, rotulo, { fontFamily: FONTES.titulo, fontStyle: "700", fontSize: tamanho + "px", color: COR_DO_ROTULO[variante], align: "center" }).setOrigin(0.5);
       botao.add([fundo, texto]);
       botao.setSize(l, a);
       const folga = opcoes.folga ?? FOLGA_DE_TOQUE;
@@ -11198,6 +11270,7 @@ export default function (Motor) {
         }
       });
       botao.texto = texto;
+      botao.variante = variante;
       botao.definirRotulo = (s) => {
         ajustarLinha(texto, s, tamanho, l - 18, 9);
         return botao;
@@ -11206,7 +11279,7 @@ export default function (Motor) {
         if (botao.habilitado === sim) return botao;
         botao.habilitado = sim;
         pintar(sim ? "normal" : "inativo");
-        texto.setColor(sim ? COR_ROTULO[variante] : variante === "vinho" ? "#a77a7a" : "#8c7f63");
+        texto.setColor(sim ? COR_DO_ROTULO[variante] : variante === "vinho" ? COR_DO_ROTULO_APAGADO.vinho : COR_DO_ROTULO_APAGADO.padrao);
         return botao;
       };
       botao.definirRotulo(rotulo);
@@ -11351,7 +11424,7 @@ export default function (Motor) {
     criarBotoesDeAcao(p) {
       const rx = PAINEL_DIR.x + 12, rl = PAINEL_DIR.l - 24, rc = PAINEL_DIR.x + PAINEL_DIR.l / 2;
       const lado = DIR.alturaTruco + 4, lt = rl - lado - 6;
-      p.truco = this.criarBotao(rx + lt / 2, DIR.truco, lt, DIR.alturaTruco, "TRUCO!", () => this.pedirTrucoHumano(), { variante: "vinho", tamanho: 20, dica: "truco" });
+      p.truco = this.criarBotao(rx + lt / 2, DIR.truco, lt, DIR.alturaTruco, "TRUCO!", () => this.pedirTrucoHumano(), { variante: COR_DA_ACAO.truco, tamanho: 20, dica: "truco" });
       p.botaoAjuda = this.criarBotao(rx + rl - lado / 2, DIR.truco, lado, DIR.alturaTruco, "?", () => this.abrirAjudaDaMesa(), {
         variante: "pedra",
         tamanho: 22,
@@ -11373,6 +11446,7 @@ export default function (Motor) {
       for (const [id, rotulo, linha2] of BARRA_DE_ACOES) {
         const y = linha2 === 0 ? DIR.acoes : DIR.acoes2, i = porLinha[linha2]++;
         p.acoes[id] = this.criarBotao(coluna(i), y, bl, DIR.alturaAcao, rotulo, acoes[id], {
+          variante: COR_DA_ACAO[id],
           tamanho: 13,
           dica: ["dropout", "transfer", "passar"].includes(id) ? id : void 0,
           explicar: () => this.explicarAcao(id)
@@ -11381,42 +11455,50 @@ export default function (Motor) {
       p.botaoDropout = p.acoes.dropout;
       p.botaoTransfer = p.acoes.transfer;
       p.botaoPassar = p.acoes.passar;
-      this.criarBotoesDeOrdem(p);
+      this.criarBotaoDeOrdem(p);
     },
     /**
-     * Botões "Tamanho" e "Naipe" à esquerda da mão (issue #127). Só mudam a ordem em que as cartas
-     * aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada.
+     * Botão único de ordem, à esquerda da mão (issues #127 e #162): o ícone traz as letras A e K, as
+     * setas e dois naipes. Cada toque alterna entre ordenar por tamanho e por naipe. Só muda a ordem em
+     * que as cartas aparecem (`this.ordemDaMao`, ver `cartasNaOrdemDaMao`); a mão do jogo não é tocada.
      */
-    criarBotoesDeOrdem(p) {
-      const o = ORDEM_DA_MAO, pedra = { variante: "pedra", tamanho: 12, folga: o.folga };
+    criarBotaoDeOrdem(p) {
+      const o = ORDEM_DA_MAO;
       this.ordemDaMao = null;
-      p.ordem = {};
-      BOTOES_DE_ORDEM.forEach(([criterio, rotulo], i) => {
-        p.ordem[criterio] = this.criarBotao(o.x, o.ys[i], o.l, o.a, rotulo, () => this.ordenarMinhaMao(criterio), pedra);
-      });
-      p.destaqueDaOrdem = this.add.graphics().setDepth(9);
-      p.botaoTamanho = p.ordem.tamanho;
-      p.botaoNaipe = p.ordem.naipe;
+      const botao = this.criarBotao(o.x, o.y, o.l, o.a, "", () => this.ordenarMinhaMao(), { variante: "pedra", folga: o.folga, explicar: () => this.textoDaOrdem() });
+      const textura = (estado2) => {
+        const chave = "icone-ordem:" + o.l + "x" + o.a + ":" + estado2;
+        if (!this.textures.exists(chave)) this.textures.addCanvas(chave, desenharIconeDeOrdem(o.l, o.a, Math.min(RESOLUCAO, 2.5), estado2));
+        return chave;
+      };
+      p.iconeDaOrdem = this.add.image(0, -0.5, textura("neutro")).setDisplaySize(o.l, o.a);
+      botao.add(p.iconeDaOrdem);
+      p.texturaDaOrdem = textura;
+      p.ordem = botao;
+      p.botaoOrdem = botao;
     },
-    /** Clique num botão de ordem: escolhe o critério (crescente) ou, se já era o ativo, inverte a direção. */
-    ordenarMinhaMao(criterio) {
+    /** O que o botão de ordem mostra no quadro de instruções: a ordem de agora e o que o próximo toque faz. */
+    textoDaOrdem() {
+      const criterio = this.ordemDaMao && this.ordemDaMao.criterio;
+      if (criterio === "tamanho") return "M\xE3o ordenada por tamanho (do \xC1s ao Rei). Toque para ordenar por naipe.";
+      if (criterio === "naipe") return "M\xE3o ordenada por naipe. Toque para ordenar por tamanho.";
+      return "Ordenar a m\xE3o: toque para ordenar por tamanho (do \xC1s ao Rei); toque de novo para ordenar por naipe.";
+    },
+    /** Toque no botão de ordem: a primeira vez ordena por tamanho; depois alterna entre tamanho e naipe. */
+    ordenarMinhaMao() {
       const atual3 = this.ordemDaMao;
-      this.ordemDaMao = atual3 && atual3.criterio === criterio ? { criterio, direcao: atual3.direcao === "asc" ? "desc" : "asc" } : { criterio, direcao: "asc" };
+      this.ordemDaMao = { criterio: atual3 && atual3.criterio === "tamanho" ? "naipe" : "tamanho", direcao: "asc" };
+      if (this.dicaDoCursor) {
+        this.dicaDoCursor = this.textoDaOrdem();
+        this.mostrarDica(this.dicaDoCursor);
+      }
       this.desenharMaos();
     },
-    /** Seta e destaque do critério ativo; os botões somem quando a mão não está à mostra. */
-    atualizarBotoesDeOrdem() {
-      const p = this.painel, o = ORDEM_DA_MAO, ordem = this.ordemDaMao, visivel = this.quemVe >= 0;
-      p.destaqueDaOrdem.clear();
-      BOTOES_DE_ORDEM.forEach(([criterio, rotulo], i) => {
-        const botao = p.ordem[criterio], ativo = visivel && ordem && ordem.criterio === criterio;
-        botao.setVisible(visivel);
-        botao.definirRotulo(ativo ? rotulo + (ordem.direcao === "asc" ? " \u25B2" : " \u25BC") : rotulo);
-        if (ativo) {
-          p.destaqueDaOrdem.lineStyle(3, 16178319, 1);
-          p.destaqueDaOrdem.strokeRoundedRect(o.x - o.l / 2 - 2, o.ys[i] - o.a / 2 - 2, o.l + 4, o.a + 4, 8);
-        }
-      });
+    /** Ícone do critério ativo; o botão some quando a mão não está à mostra. */
+    atualizarBotaoDeOrdem() {
+      const p = this.painel, ordem = this.ordemDaMao;
+      p.ordem.setVisible(this.quemVe >= 0);
+      p.iconeDaOrdem.setTexture(p.texturaDaOrdem(ordem ? ordem.criterio : "neutro"));
     },
     /**
      * Atualiza os rótulos das chaves (som, música e dicas) nas janelas REGRAS e MENU, se abertas.
@@ -11502,7 +11584,7 @@ export default function (Motor) {
       v.imagem.setDepth(v.realcado ? 9 : v.profundidade);
     },
     /**
-     * A mão na ordem de exibição escolhida nos botões Tamanho/Naipe (issue #127), ou como veio do
+     * A mão na ordem de exibição escolhida no botão de ordem (issues #127 e #162), ou como veio do
      * jogo se nenhuma foi escolhida. Como é recalculada a cada desenho, jogar, comprar e o transfer
      * learning mantêm a ordem; a seleção guarda ids de carta, então também sobrevive.
      */
@@ -11560,7 +11642,7 @@ export default function (Motor) {
         const l = TAMANHO_CARTA.maoL + 4, a = TAMANHO_CARTA.maoA + 4;
         this.camadaSelecao.strokeRoundedRect(imagem.x - l / 2, imagem.y - a / 2, l, a, 10);
       }
-      if (this.painel && this.painel.ordem) this.atualizarBotoesDeOrdem();
+      if (this.painel && this.painel.ordem) this.atualizarBotaoDeOrdem();
     },
     /**
      * Centro e largura do leque de cartas de um adversário no alto da mesa.
